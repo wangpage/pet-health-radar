@@ -1,0 +1,28 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# 运行时产物（不进 git）
+cache/*.db
+cache/*.sqlite
+cache/hishel/
+cache/scheduler.db
+
+# dlt 工作目录
+.dlt/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+
+# 手工基准和 fixture 进 git，但 cassette 录制产物需人工审后入库
+# tests/fixtures/cassettes/ 默认进 git（离线 CI 必需）

@@ -1,0 +1,90 @@
+# 猫常见疾病先验 · L5 product_score 的 sensing_maturity / bom_cost_fit 依据
+# 源: SOURCES.md §四
+
+- name: chronic_kidney_disease
+  display: 慢性肾病 (CKD)
+  venom: Chronic kidney disease
+  senior_prevalence: 0.35
+  home_monitoring_feasibility: medium
+  consumer_products: [smart_litterbox, smart_water_bowl]
+  core_signals:
+    - polydipsia
+    - polyuria
+    - weight_loss
+  early_detection_value_months: 6
+  notes: 老年猫首病，MVP golden query
+
+- name: hyperthyroidism
+  display: 甲状腺功能亢进
+  venom: Hyperthyroidism
+  senior_prevalence: 0.10
+  home_monitoring_feasibility: low
+  consumer_products: []
+  core_signals:
+    - weight_loss
+    - polyphagia
+    - behavior_change
+  early_detection_value_months: 3
+
+- name: diabetes_mellitus
+  display: 糖尿病
+  venom: Diabetes mellitus
+  senior_prevalence: 0.015
+  home_monitoring_feasibility: medium
+  consumer_products: [cgm_human_adapted]
+  core_signals:
+    - polydipsia
+    - polyuria
+    - weight_loss
+
+- name: obesity
+  display: 肥胖
+  venom: Obesity
+  senior_prevalence: 0.50
+  home_monitoring_feasibility: high
+  consumer_products: [smart_food_bowl, smart_scale]
+  core_signals:
+    - weight_gain
+    - reduced_activity
+
+- name: flutd
+  display: 下泌尿道综合征
+  venom: FLUTD
+  senior_prevalence: 0.02
+  home_monitoring_feasibility: high
+  consumer_products: [smart_litterbox]
+  core_signals:
+    - litterbox_frequency_change
+    - stranguria
+  notes: Petkit、Whisker 已有成熟产品
+
+- name: osteoarthritis
+  display: 骨关节炎
+  venom: Osteoarthritis
+  senior_prevalence: 0.60
+  home_monitoring_feasibility: medium
+  consumer_products: [smart_collar_imu]
+  core_signals:
+    - gait_change
+    - reduced_jumping
+
+- name: dental_disease
+  display: 口腔疾病
+  venom: Dental disease
+  senior_prevalence: 0.70
+  home_monitoring_feasibility: low
+  consumer_products: []
+
+- name: hcm
+  display: 肥厚型心肌病
+  venom: Hypertrophic cardiomyopathy
+  senior_prevalence: 0.15
+  home_monitoring_feasibility: low
+  consumer_products: []
+
+- name: pancreatitis
+  display: 胰腺炎
+  venom: Pancreatitis
+  senior_prevalence: null
+  home_monitoring_feasibility: low
+  consumer_products: []

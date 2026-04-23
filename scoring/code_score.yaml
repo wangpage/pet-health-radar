@@ -1,0 +1,56 @@
+# L4.2 仓库质量分 (0-10)
+# ARCHITECTURE.md §4.2 七因子
+# 借鉴 augur / OSSInsight 的 metric-as-config 模式
+
+version: 1
+score_name: code_score
+
+factors:
+  - id: star_growth_90d
+    weight: 0.25
+    extractor: repo.stars_last_90d
+    # 0=0, 50=7, 200+=10
+    transform: "min(10, log10(x + 1) * 4)"
+    explainer: "90 天 star 增长斜率，不看绝对数，防历史明星仓库灌水"
+
+  - id: commit_freshness
+    weight: 0.20
+    extractor: repo.commit_count_90d
+    transform: "min(10, log10(x + 1) * 3.5)"
+    explainer: "最近 90 天提交数，对数归一"
+
+  - id: issue_response_rate
+    weight: 0.15
+    extractor: repo.issue_close_rate_90d
+    transform: "x * 10"
+    explainer: "closed_90d / (opened_90d + 1)，0-1 归一"
+
+  - id: has_pretrained
+    weight: 0.15
+    extractor: repo.has_pretrained
+    transform: "x * 10"
+    explainer: "有预训练权重 = 10，无 = 0。反映复现能力"
+
+  - id: has_demo
+    weight: 0.10
+    extractor: repo.has_demo
+    transform: "x * 10"
+    explainer: "HF Space / Replicate / Colab 任一即 1"
+
+  - id: license_openness
+    weight: 0.10
+    extractor: repo.license_score
+    transform: "x"
+    explainer: "MIT/Apache=10, BSD=9, GPL=6, AGPL=4, proprietary=0"
+
+  - id: contributor_diversity
+    weight: 0.05
+    extractor: repo.non_author_contributors
+    transform: "min(10, x * 2)"
+    explainer: "非论文作者贡献者数，bus factor 代理"
+
+hard_penalties:
+  - when: "repo.last_commit_days_ago > 730"
+    factor: star_growth_90d
+    multiply: 0.3
+    reason: "两年未更新 → 退化学术 demo，star 再高也打折"

@@ -1,0 +1,102 @@
+# L4.3 产品化可行性分 (0-10) · 本系统最大差异化
+# ARCHITECTURE.md §4.3
+#
+# 2026-04-23 校准：
+#   原 7 因子（sensing_maturity, bom_cost_fit, power_envelope, form_factor_fit,
+#   data_quality_sufficiency, user_compliance, regulatory_risk）被砍成 6 个，
+#   并引入 Codex 方案 §11.1 的 clinical_value / interpretability 两个研究判官视角维度。
+#
+#   校准依据：
+#     - examples/ground_truth_ckd.md §4.3 "精简版 ≤ 4 子因子"（向该方向逼近）
+#     - /Users/page/.codex/docs/cat-health-monitoring-skill-architecture.md §11.1 Rubric
+#
+#   合并策略：
+#     - power_envelope       → 并入 cost_power_fit（BOM 和功耗在消费硬件上本是同一约束）
+#     - data_quality_sufficiency → 拆分：纵向稳定性给 data_stability，评估可解释给 interpretability
+#     - regulatory_risk      → 降级为 hard_penalties，不占权重位
+
+version: 2
+score_name: product_score
+
+factors:
+  - id: clinical_value
+    weight: 0.30
+    extractor: direction.clinical_value_score
+    transform: "x"
+    explainer: |
+      对高频疾病 / 高风险事件是否敏感。10=直接对 CKD/FLUTD 等 senior_prevalence≥0.3
+      的疾病有决策价值；5=间接相关；0=纯辅助信号。
+      参考 references/feline_disease_priors.yaml 的 senior_prevalence。
+
+  - id: sensing_feasibility
+    weight: 0.25
+    extractor: direction.sensing_feasibility_score
+    transform: "x"
+    explainer: |
+      传感器成熟度 × 家庭场景可用性。量产消费级=10，成熟工业传感器改造=7，
+      实验室原型=4，论文 only=0。
+      对 Codex §7 评级的对应：加速度计/load cell/摄像头 ≥8；PPG/ECG 家用 ≈5；
+      皮下 CGM ≈3（供应链成熟但依附率低）；气味/试纸 ≈2。
+
+  - id: home_scene_fit
+    weight: 0.15
+    extractor: direction.home_scene_fit_score
+    transform: "x"
+    explainer: |
+      家庭 form factor 契合度。ambient/litterbox/bowl=9；wearable 视佩戴负担=3-6；
+      implant/皮下=1。对"猫的配合度"的反映比 user_compliance 更客观。
+
+  - id: data_stability
+    weight: 0.10
+    extractor: direction.data_stability_score
+    transform: "x"
+    explainer: |
+      纵向数据稳定性 + 噪声 + 基线个体差异。能对同一只猫形成 30 天稳定曲线的 ≥8；
+      受猫砂材质/光照/多猫归因影响的 4-6；一次性测量类 0-3。
+
+  - id: user_adoption
+    weight: 0.10
+    extractor: direction.user_adoption_score
+    transform: "x"
+    explainer: |
+      用户愿意长期用。主人视角（操作成本、数据消化门槛）+ 猫视角（物理抗拒）。
+      MVP 拍脑袋打，v2 用 scrapers/reddit_demand_signals.md 的 DemandSignal 量化。
+
+  - id: cost_power_fit
+    weight: 0.10
+    extractor: direction.cost_power_score
+    transform: "x"
+    explainer: |
+      BOM <$80 且 >30 天电池/常插电 ≥8；$80-160 或 7-30 天续航 4-7；
+      >$160 或 <7 天 ≤3。消费硬件硬约束。
+
+hard_penalties:
+  - when: "direction.requires_blood_draw or direction.requires_urine_sample_by_human"
+    factor: home_scene_fit
+    set_to: 0
+    reason: "需要抽血/主人取尿 → 家用非侵入命题直接打 0"
+
+  - when: "direction.requires_shaving or direction.requires_electrode"
+    factor: user_adoption
+    set_to: 3
+    reason: "需要剃毛/贴电极 → 猫的抗议级别超狗"
+
+  - when: "direction.sensor_unit_cost_usd > 30"
+    factor: cost_power_fit
+    max_value: 4
+    reason: "单片传感器成本 >$30 → BOM 超消费带"
+
+  - when: "direction.regulatory_tier in ['FDA_class_II', 'CE_class_II', 'class_III']"
+    factor: clinical_value
+    multiply: 0.4
+    reason: "医疗器械二类以上 → 审批周期 >2 年，临床价值得打折"
+
+# 额外的信息维度（不参与打分但供 L5 报告解释用）
+info_fields:
+  - id: interpretability_note
+    extractor: direction.interpretability_note
+    explainer: "兽医和主人能否理解这个信号的健康含义。用于 L5 模板的'解释性'段。"
+
+  - id: verdict_hint
+    extractor: direction.verdict_hint
+    explainer: "方向三分法：consumer_ready | research_valuable_but_hard | low_single_value"

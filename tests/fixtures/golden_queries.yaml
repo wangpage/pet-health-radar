@@ -1,0 +1,52 @@
+# 10 条 golden query · L1 parser 的回归测试基准
+# MVP_TASKS.md Week 1 要求的 10 条
+
+- id: ckd_home_noninv
+  input: "猫 慢性肾病 家庭监测 非侵入式"
+  expect_species: cat
+  expect_condition_primary: chronic_kidney_disease
+  expect_vague: false
+
+- id: behavior_cv
+  input: "猫行为异常 摄像头 AI"
+  expect_species: cat
+  expect_vague: false
+
+- id: obesity_bowl
+  input: "猫 肥胖 智能食碗"
+  expect_species: cat
+  expect_condition_primary: obesity
+
+- id: vague_thin
+  input: "我家猫好像瘦了"
+  expect_species: cat
+  expect_vague: true
+
+- id: dog_joint
+  input: "老年犬 关节炎 可穿戴 早期预警"
+  expect_species: dog
+  expect_condition_primary: osteoarthritis
+
+- id: ht_senior_cat
+  input: "猫 甲亢 老年 家庭监测"
+  expect_species: cat
+  expect_condition_primary: hyperthyroidism
+
+- id: flutd_litterbox
+  input: "FLUTD 下泌尿道 猫砂盆 监测"
+  expect_species: cat
+
+- id: hcm_cat
+  input: "猫 心肌病 HCM 可穿戴"
+  expect_species: cat
+  expect_condition_primary: hcm
+
+- id: diabetes_cgm
+  input: "猫 糖尿病 血糖 连续监测"
+  expect_species: cat
+  expect_condition_primary: diabetes_mellitus
+
+- id: vague_energy
+  input: "我感觉我的猫最近有点不太对劲"
+  expect_species: cat
+  expect_vague: true

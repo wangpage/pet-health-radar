@@ -1,0 +1,14 @@
+# L4.4 三线合成
+# ARCHITECTURE.md §4.4
+# 注：ground_truth_ckd.md §4.2 的校准可能会把这些权重调整，调时只改这个文件
+
+version: 1
+composite:
+  weights:
+    evidence_score: 0.40
+    code_score: 0.25
+    product_score: 0.35
+  formula: "evidence * w_e + code * w_c + product * w_p"
+  explainer: |
+    产品化权重故意拉到 35%，对应差异化护城河 (ARCHITECTURE.md §7)。
+    纯学术排序用 evidence_score 即可，不必走合成。

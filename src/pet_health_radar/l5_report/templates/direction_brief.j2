@@ -1,0 +1,53 @@
+{#- ARCHITECTURE.md §5 方向简报模板
+    每条 claim 绑 source_id；cite()/repo_link() 由 citation_guard 注入 -#}
+# {{ direction.name }}
+
+> **物种**: {{ direction.species | join(", ") }} · **Form factor**: {{ direction.form_factor }} · **综合分**: {{ "%.2f" | format(direction.composite) }}
+
+## 1. 监测指标
+
+- **核心指标**: {{ direction.core_signals | join("; ") }}
+- **辅助指标**: {{ direction.aux_signals | default([]) | join("; ") or "—" }}
+
+## 2. 对应的猫健康问题 / 疾病风险
+
+- **主要关联疾病**: {{ direction.disease_display }} ({{ direction.disease_code }})
+- **老年猫患病率**: {{ direction.senior_prevalence if direction.senior_prevalence is not none else "数据缺失" }}
+- **早期预警价值**: 约提前 {{ direction.early_detection_months | default("?") }} 个月发现
+
+## 3. 当前主要技术路线
+
+{% for approach in direction.approaches -%}
+- **{{ approach.title }}** ({{ cite(approach.top_paper_doi) }}):
+  {{ approach.description }}
+  {% if approach.top_repo %}代码参考: {{ repo_link(approach.top_repo) }}{% endif %}
+
+{% endfor %}
+## 4. 为什么有机会消费级化
+
+- **传感器成熟度**: {{ direction.sensing_maturity_label }} (分值 {{ "%.1f" | format(direction.sensing_maturity_score) }}/10)
+- **已有消费级类比产品**: {{ direction.consumer_analogs | join(", ") or "尚无" }}
+- **场景天然契合度**: {{ direction.form_factor_rationale }}
+
+## 5. 最大工程 / 产品化障碍
+
+- **技术障碍**: {{ direction.tech_barrier }}
+- **用户障碍**: {{ direction.user_barrier }}
+- **商业障碍**: {{ direction.business_barrier }}
+
+## 6. 建议关注时间线
+
+- {{ "[x]" if direction.timeline_now else "[ ]" }} 现在可做
+- {{ "[x]" if direction.timeline_1_2y else "[ ]" }} 1-2 年窗口
+- {{ "[x]" if direction.timeline_3_5y else "[ ]" }} 3-5 年长线
+
+---
+
+### 评分拆解
+
+| 线 | 分数 | 主导因子 |
+|---|---|---|
+| Evidence | {{ "%.2f" | format(direction.evidence_score) }} | {{ direction.top_evidence_factor }} |
+| Code | {{ "%.2f" | format(direction.code_score) }} | {{ direction.top_code_factor }} |
+| Product | {{ "%.2f" | format(direction.product_score) }} | {{ direction.top_product_factor }} |
+{# 每个 breakdown 的 explanation 字段要回填到这里 —— MVP 阶段 funnel.py 会组装 #}

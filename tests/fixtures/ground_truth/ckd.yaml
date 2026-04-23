@@ -1,0 +1,103 @@
+# examples/ground_truth_ckd.md §1-§3 的机器可读副本
+# 手工基准进 git 后不再改；自动化产出对照此 yaml 打准确率。
+#
+# 2026-04-23 校准：
+#   verdict 三分法引自 Codex 平行方案 §7.1，与我们的 L5 "值不值得做"判断对齐。
+#   参考 /Users/page/.codex/docs/cat-health-monitoring-skill-architecture.md §7.1
+
+query: "猫 慢性肾病 家庭监测 非侵入式 2020-2026"
+species: cat
+disease: chronic_kidney_disease
+
+# verdict 枚举值 · 所有 candidate 和 top3 必须标
+verdict_vocab:
+  - consumer_ready            # 值得产品化关注：硬件成熟 + 家庭场景契合 + 用户接受
+  - research_valuable_but_hard # 学术有价值，但消费级很难：临床价值高但依从率/监管/标注卡点
+  - low_single_value          # 工程上可做，但单点用户价值偏弱：适合作辅助层不适合独立产品
+
+# 对应 ground_truth_ckd.md §1 候选方向池（起手 8 个）
+# 方向描述保持原样，新增 verdict / linked_pubmed_ids / primary_diseases 三个字段
+candidate_pool:
+  - id: litterbox_usg_optical
+    description: 猫砂盆 · 尿液比重(USG)/蛋白尿 光学监测
+    sensing: [optical, biochemical]
+    form_factor: litterbox
+    verdict: research_valuable_but_hard
+    verdict_rationale: "光学/试纸需要挑战猫砂遮挡与用户耗材，BOM 可控但量产工艺未成熟"
+    primary_diseases: [chronic_kidney_disease]
+
+  - id: litterbox_urination_frequency
+    description: 猫砂盆 · 排尿频次 + 单次尿量 监测
+    sensing: [weight, vision]
+    form_factor: litterbox
+    verdict: consumer_ready
+    verdict_rationale: "Petkit/Whisker 已有成熟产品，CKD 多尿早期信号高频且无穿戴"
+    primary_diseases: [chronic_kidney_disease, flutd, diabetes_mellitus]
+    linked_pubmed_ids: ["28256091", "37960551"]
+
+  - id: smart_water_bowl_intake
+    description: 智能水碗 · 日饮水量跟踪(多饮早期信号)
+    sensing: [weight]
+    form_factor: bowl
+    verdict: low_single_value
+    verdict_rationale: "固定设备易做但单点价值有限，多猫归因和湿粮噪声难解，更适合辅助层"
+    primary_diseases: [chronic_kidney_disease, diabetes_mellitus, hyperthyroidism]
+
+  - id: smart_scale_weight_trend
+    description: 智能称(蹲式) · 体重趋势 + 减轻告警
+    sensing: [weight]
+    form_factor: ambient
+    verdict: low_single_value
+    verdict_rationale: "体重是慢变量，单独解释力弱；但作为 base state 信号价值高"
+    primary_diseases: [obesity, chronic_kidney_disease, hyperthyroidism]
+    linked_pubmed_ids: ["29393723", "40901064"]
+
+  - id: home_camera_cv_behavior
+    description: 家用摄像头 · 行为 CV(呕吐/步态/活动量)
+    sensing: [vision]
+    form_factor: ambient
+    verdict: research_valuable_but_hard
+    verdict_rationale: "家庭遮挡重、标注贵、隐私压力大；短期 demo 强但稳定量产远"
+    primary_diseases: [osteoarthritis, chronic_kidney_disease]
+    linked_pubmed_ids: ["34489668"]
+
+  - id: collar_ppg_imu
+    description: 项圈 · 心率 + 活动 + 睡眠
+    sensing: [ppg, imu]
+    form_factor: wearable
+    verdict: research_valuable_but_hard
+    verdict_rationale: "IMU 活动监测已近 consumer_ready，但 CKD 关联度弱；PPG 长期佩戴依从率低"
+    primary_diseases: [osteoarthritis, hcm]
+    linked_pubmed_ids: ["37631701", "36322488"]
+
+  - id: ear_tag_temperature
+    description: 耳标/皮下芯片 · 体温连续监测
+    sensing: [temperature]
+    form_factor: implant
+    verdict: research_valuable_but_hard
+    verdict_rationale: "侵入式，普通家庭不可接受；仅适合诊所/实验研究"
+    primary_diseases: []
+
+  - id: smart_food_bowl_intake
+    description: 智能食碗 · 进食量 + 进食速度
+    sensing: [weight]
+    form_factor: bowl
+    verdict: low_single_value
+    verdict_rationale: "湿粮洒食噪声大，多猫难分；适合辅助多模态融合"
+    primary_diseases: [obesity, hyperthyroidism]
+
+# ground_truth_ckd.md §3 Top-3 推荐（用户手工确定后填入）
+# MVP 阶段先占位，examples/ground_truth_ckd.md 填完后同步
+# 参考 Codex §8 的 Top-3（但那是更广 "猫家庭健康监测" 命题，非 CKD 专）
+top3:
+  # 预填推测，待 examples/ground_truth_ckd.md 的填写人确认后覆盖：
+  # - litterbox_urination_frequency
+  # - smart_water_bowl_intake
+  # - home_camera_cv_behavior
+
+# 回归指标阈值。tests/test_e2e_ckd.py 用这个判定 pass/fail
+thresholds:
+  recall_at_20: 0.8
+  top3_form_factor_count: 2  # Top-3 至少覆盖 2 种 form_factor（ARCHITECTURE.md §2 L5）
+  spearman_min: 0.6
+  verdict_classification_accuracy_min: 0.7  # L4 对每个 candidate 的 verdict 分类准确率

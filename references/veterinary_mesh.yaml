@@ -1,0 +1,123 @@
+# 自然语言 → MeSH term 映射 · L1 intent parser 做语义归一化
+# 每条自然语言短语映射到 MeSH 标准词 + tree number，L2 Pubmed query 可直接用
+
+- natural: [慢性肾病, 肾衰, 肾功能不全, CKD, kidney disease]
+  mesh: Kidney Diseases
+  mesh_id: D007674
+  tree_numbers: [C12.777.419]
+  species_scope: universal
+
+- natural: [肾衰竭, 慢性肾衰, renal failure]
+  mesh: Renal Insufficiency, Chronic
+  mesh_id: D051436
+  tree_numbers: [C12.777.419.780]
+  species_scope: universal
+
+- natural: [甲状腺功能亢进, 甲亢, hyperthyroidism]
+  mesh: Hyperthyroidism
+  mesh_id: D006980
+  tree_numbers: [C19.874.482]
+  species_scope: universal
+
+- natural: [糖尿病, diabetes]
+  mesh: Diabetes Mellitus
+  mesh_id: D003920
+  tree_numbers: [C19.246]
+  species_scope: universal
+
+- natural: [肥胖, obesity]
+  mesh: Obesity
+  mesh_id: D009765
+  tree_numbers: [C18.654.726.500]
+  species_scope: universal
+
+- natural: [骨关节炎, OA, osteoarthritis]
+  mesh: Osteoarthritis
+  mesh_id: D010003
+  tree_numbers: [C05.550.114.606]
+  species_scope: universal
+
+- natural: [下泌尿道综合征, FLUTD, 尿路疾病]
+  mesh: Urologic Diseases
+  mesh_id: D014570
+  tree_numbers: [C12.777]
+  species_scope: cat
+
+- natural: [心肌病, cardiomyopathy, HCM]
+  mesh: Cardiomyopathy, Hypertrophic
+  mesh_id: D002312
+  tree_numbers: [C14.280.238.100]
+  species_scope: universal
+
+- natural: [家庭监测, 家用监测, home monitoring, home-based]
+  mesh: Monitoring, Physiologic
+  mesh_id: D008991
+  tree_numbers: [E01.370.600]
+  species_scope: universal
+
+- natural: [可穿戴, 智能项圈, wearable, smart collar]
+  mesh: Wearable Electronic Devices
+  mesh_id: D000075224
+  tree_numbers: [J01.637.051.850]
+  species_scope: universal
+
+- natural: [非侵入, 无创, non-invasive, noninvasive]
+  mesh: ""
+  mesh_id: ""
+  tree_numbers: []
+  keyword_fallback: "noninvasive OR non-invasive"
+  species_scope: universal
+
+- natural: [猫砂盆, 猫沙盆, litterbox]
+  mesh: ""
+  mesh_id: ""
+  keyword_fallback: "litter box OR litterbox"
+  species_scope: cat
+
+- natural: [行为, 行为变化, behavior, activity]
+  mesh: Behavior, Animal
+  mesh_id: D001522
+  tree_numbers: [F01.145.113]
+  species_scope: universal
+
+- natural: [饮水, 多饮, polydipsia]
+  mesh: Polydipsia
+  mesh_id: D011105
+  tree_numbers: [C23.888.592.612]
+  species_scope: universal
+
+- natural: [排尿, 多尿, polyuria]
+  mesh: Polyuria
+  mesh_id: D011141
+  tree_numbers: [C23.888.592.665]
+  species_scope: universal
+
+- natural: [体重减轻, 消瘦, weight loss]
+  mesh: Weight Loss
+  mesh_id: D015431
+  tree_numbers: [C23.888.144.243.249.819]
+  species_scope: universal
+
+- natural: [步态, 跛行, gait]
+  mesh: Gait
+  mesh_id: D005684
+  tree_numbers: [G11.427.410]
+  species_scope: universal
+
+- natural: [摄像头, 视觉识别, camera, computer vision]
+  mesh: ""
+  mesh_id: ""
+  keyword_fallback: "camera OR video OR computer vision"
+  species_scope: universal
+
+- natural: [心率, heart rate]
+  mesh: Heart Rate
+  mesh_id: D006339
+  tree_numbers: [G09.330.380.355]
+  species_scope: universal
+
+- natural: [猫, 家猫, felis catus, feline, cat, cats]
+  mesh: Cats
+  mesh_id: D002415
+  tree_numbers: [B01.050.150.900.649.313.135]
+  species_scope: cat

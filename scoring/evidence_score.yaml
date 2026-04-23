@@ -1,0 +1,48 @@
+# L4.1 论文质量分 (0-10)
+# ARCHITECTURE.md §4.1 公式的声明式实现
+# 修这张表不改代码
+
+version: 1
+score_name: evidence_score
+
+factors:
+  - id: journal_tier
+    weight: 0.35
+    extractor: paper.journal_tier
+    transform: "x"
+    explainer: |
+      期刊等级 0-10，来自 references/top_vet_journals.yaml。
+      不在白名单 → 默认 5（≠ 低质量，只是没先验加分）。
+
+  - id: evidence_level
+    weight: 0.25
+    extractor: paper.evidence_level_score
+    transform: "x"
+    explainer: |
+      元分析=10，RCT=9，队列=7，病例系列=5，综述=4，观点=2。
+      LLM 判断受限，规则化为主。
+
+  - id: citation_density
+    weight: 0.20
+    extractor: paper.citations_per_year
+    # 取 log 归一：10 篇/年 ≈ 7 分；100 篇/年 ≈ 10 分
+    transform: "min(10, log10(max(x, 0.5) + 1) * 5)"
+    explainer: "citations / (current_year - pub_year + 1)，取对数避免头部期刊压制"
+
+  - id: recency
+    weight: 0.10
+    extractor: paper.years_since_pub
+    transform: "max(0, 10 - x * 2)"
+    explainer: "当年 10 分，3 年前 4 分，5 年前 0 分"
+
+  - id: mesh_match_score
+    weight: 0.10
+    extractor: paper.mesh_jaccard_with_query
+    transform: "x * 10"
+    explainer: "和 Query Schema 的 MeSH 集合 Jaccard × 10"
+
+hard_penalties:
+  - when: "paper.is_retracted"
+    factor: journal_tier
+    set_to: 0
+    reason: "撤稿论文直接清零"
