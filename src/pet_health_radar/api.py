@@ -29,7 +29,7 @@ from .l2_evidence import query_papers
 from .l2_evidence.translate import query_to_arxiv, query_to_pubmed, query_to_semantic_query
 from .l3_code import extract_health_metrics, link_top_repos_for
 from .l4_rank.compose import compose_direction_score
-from .l5_report.direction_generator import FORM_FACTOR_PROFILES, generate_directions
+from .l5_report.direction_generator import FORM_FACTOR_PROFILES, _SIGNAL_FF_MAP, generate_directions
 from .pipeline import (
     _fallback_direction,
     _judgment,
@@ -176,25 +176,53 @@ def _serialize_repo(r: Repo) -> dict:
 # ── 信号→传感器 features ──────────────────────────────────────────────────────
 
 
+_SIGNAL_ZH: dict[str, str] = {
+    "polydipsia": "多饮",
+    "polyuria": "多尿",
+    "weight_loss": "体重下降",
+    "weight_gain": "体重上升",
+    "polyphagia": "多食",
+    "reduced_food_intake": "进食减少",
+    "litterbox_frequency_change": "如厕频率变化",
+    "stranguria": "排尿困难",
+    "gait_change": "步态变化",
+    "reduced_jumping": "跳跃减少",
+    "reduced_activity": "活动减少",
+    "behavior_change": "行为改变",
+    "sdma_elevation": "SDMA升高",
+    "creatinine": "肌酐升高",
+    "upc_ratio": "UPC比值异常",
+    "urine_sg": "尿比重变化",
+}
+
+
 def _compute_features(directions: list[dict]) -> list[dict]:
-    seen: set[str] = set()
-    features: list[dict] = []
+    """每个信号找最优传感器，而不是全部继承 Top-1 方向的 form_factor。"""
+    # Collect all unique signals from top directions
+    all_signals: list[str] = []
+    seen_sig: set[str] = set()
     for d in directions[:3]:
-        ff_key = d.get("form_factor", "")
+        for sig in d.get("core_signals", []):
+            if sig not in seen_sig:
+                seen_sig.add(sig)
+                all_signals.append(sig)
+
+    features: list[dict] = []
+    for sig in all_signals:
+        # Use _SIGNAL_FF_MAP to find the best form factor for this signal
+        ff_candidates = _SIGNAL_FF_MAP.get(sig, [])
+        ff_key = ff_candidates[0] if ff_candidates else ""
         profile = FORM_FACTOR_PROFILES.get(ff_key, {})
-        display = profile.get("display", ff_key)
+        display = profile.get("display", ff_key) if ff_key else "—"
         cost_usd = profile.get("sensor_unit_cost_usd", 0)
         cost_str = f"¥{round(cost_usd * 7.2)}" if cost_usd else "—"
         mat_score = profile.get("sensing_maturity_score", 0)
         maturity = "ready" if mat_score >= 8.5 else ("mod" if mat_score >= 6 else "no")
-        ok = not d.get("requires_blood_draw", False) and not d.get("requires_electrode", False)
-        for sig in d.get("core_signals", []):
-            if sig in seen:
-                continue
-            seen.add(sig)
-            features.append(
-                {"signal": sig, "sensor": display, "maturity": maturity, "cost": cost_str, "ok": ok}
-            )
+        ok = not profile.get("requires_blood_draw", False) and not profile.get("requires_electrode", False)
+        zh_name = _SIGNAL_ZH.get(sig, sig)
+        features.append(
+            {"signal": f"{zh_name}（{sig}）", "sensor": display, "maturity": maturity, "cost": cost_str, "ok": ok}
+        )
     return features
 
 
