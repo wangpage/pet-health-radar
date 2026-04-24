@@ -250,33 +250,64 @@ def _load_disease_priors(species: list[str]) -> list[dict]:
     return result
 
 
+def _normalize(s: str) -> str:
+    """统一分隔符：下划线/连字符 → 空格，方便字符串包含匹配。"""
+    return s.replace("_", " ").replace("-", " ").lower()
+
+
 def _disease_relevance(disease: dict, q: QuerySchema) -> float:
     """计算疾病和 query 的相关度（0-1）。"""
     score = 0.0
-    disease_name = disease.get("name", "").lower()
-    display = disease.get("display", "").lower()
-    venom = disease.get("venom", "").lower()
+    disease_name = _normalize(disease.get("name", ""))
+    display = disease.get("display", "")          # 含中文，保持原样
+    display_norm = _normalize(display)
+    venom = _normalize(disease.get("venom", ""))
+    core_signals_text = " ".join(_normalize(s) for s in disease.get("core_signals", []))
 
-    primary = (q.condition.primary or "").lower()
+    # primary 可能是英文下划线形式 or 中文；"None" 字符串视为空
+    raw_primary = q.condition.primary or ""
+    primary = _normalize(raw_primary) if raw_primary.lower() != "none" else ""
     if primary:
-        for term in (disease_name, display, venom):
+        for term in (disease_name, display_norm, venom):
             if primary in term or term in primary:
                 score += 0.6
                 break
 
     for mesh in q.condition.mesh_terms:
-        m = mesh.lower()
-        if m in venom or m in disease_name or m in display:
+        m = _normalize(mesh)
+        # 直接匹配
+        if m in venom or m in disease_name or m in display_norm:
             score += 0.3
             break
-
-    # 从 raw_query 提取词，粗匹配
-    for word in q.raw_query.lower().split():
-        if len(word) <= 2:
+        # 词级匹配：mesh 词出现在 core_signals 中（e.g. "body weight" ↔ "weight gain"）
+        for word in m.split():
+            if len(word) > 3 and word in core_signals_text:
+                score += 0.2
+                break
+        else:
             continue
-        if word in disease_name or word in display or word in venom:
-            score += 0.1
+        break
+
+    # 中文 raw_query 做字符级子串匹配（中文无空格分词）
+    raw = q.raw_query
+    if any(ord(c) > 0x4E00 for c in raw):
+        # 含中文：对 display（含中文）做 2~5 字符片段子串检查
+        for start in range(len(raw)):
+            for length in range(2, min(6, len(raw) - start + 1)):
+                chunk = raw[start:start + length]
+                if all(ord(c) > 0x4E00 for c in chunk) and chunk in display:
+                    score += 0.15
+                    break
+            else:
+                continue
             break
+    else:
+        for word in raw.lower().split():
+            if len(word) <= 2:
+                continue
+            if word in disease_name or word in display_norm or word in venom:
+                score += 0.1
+                break
 
     return min(1.0, score)
 
