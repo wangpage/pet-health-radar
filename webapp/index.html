@@ -590,7 +590,10 @@ MOCK_DATA.small_mammal = MOCK_DATA.rabbit;
 // ═══════════════════════════════════════════════════════════════════════════
 
 document.getElementById('query-input').addEventListener('input', function() {
-  document.getElementById('char-count').textContent = `${this.value.length} / 200`;
+  const len = this.value.length;
+  const counter = document.getElementById('char-count');
+  counter.textContent = `${len} / 200`;
+  counter.style.color = len > 200 ? '#ef4444' : '';
 });
 
 function toggleSpecies(btn) {
@@ -1233,6 +1236,7 @@ function addHistory(query, sp) {
 }
 
 function clearHistory() {
+  if (!confirm('确定清空所有历史查询？此操作不可撤销。')) return;
   localStorage.removeItem('phr_history');
   renderHistory();
 }
