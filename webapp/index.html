@@ -606,6 +606,7 @@ function fillExample(sp, query) {
   selectedSpecies = [sp];
   document.getElementById('query-input').value = query;
   document.getElementById('char-count').textContent = `${query.length} / 200`;
+  startPipeline();
 }
 
 function showPipe(id) {
