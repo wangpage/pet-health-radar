@@ -800,15 +800,25 @@ function skipClarify() {
 
 function renderZone2(query, sp, data) {
   const spLabel = selectedSpecies.map(s => SPECIES_LABELS[s] || s).join(', ');
-  const meshHtml = data.mesh.map(m =>
+  const meshHtml = (data.mesh || []).map(m =>
     `<div class="flex items-center gap-2 py-1.5 border-b border-gray-50 last:border-0">
       <span class="tag tag-blue mono text-xs">${m.id}</span>
       <span class="text-sm text-gray-700 font-medium">${m.term}</span>
       <span class="text-xs text-gray-400 mono">Tree: ${m.tree}</span>
     </div>`
-  ).join('');
+  ).join('') || '<div class="text-xs text-gray-400 py-2">未识别到标准MeSH词条</div>';
 
-  const pubmedQ = `("${selectedSpecies.map(s=>({cat:'Cats',dog:'Dogs',rabbit:'Rabbits',bird:'Birds',small_mammal:'Rodentia'})[s]||s).join('" OR "')}"[Mesh]) AND (${data.mesh.slice(0,2).map(m=>`"${m.term}"[Mesh]`).join(' OR ')}) AND (home monitoring OR non-invasive) AND ("2020":"2026"[PDAT])`;
+  // Use API-computed queries directly instead of recomputing
+  const pubmedQ = data.pubmedQuery || '—';
+  const semanticQ = data.semanticQuery || '—';
+
+  // Render monitoring mode tags from API data
+  const modes = data.monitoringMode || [];
+  const modeHtml = [
+    modes.includes('home_setting') ? '<span class="tag tag-green">✓ 家庭场景</span>' : '<span class="tag tag-gray">○ 家庭场景</span>',
+    modes.includes('non_invasive') ? '<span class="tag tag-green">✓ 非侵入式</span>' : '<span class="tag tag-gray">○ 非侵入式</span>',
+    `<span class="tag tag-blue">时间窗: ${(data.timeWindow||[2020,2026]).join('–')}</span>`
+  ].join('');
 
   document.getElementById('zone2-content').innerHTML = `
     <div class="grid grid-cols-2 gap-4 mb-4">
@@ -829,11 +839,7 @@ function renderZone2(query, sp, data) {
       <div class="flex items-center justify-between mb-2">
         <div class="text-xs font-semibold text-gray-400 uppercase tracking-wide">监测模式</div>
       </div>
-      <div class="flex gap-2">
-        <span class="tag tag-green">✓ 家庭场景</span>
-        <span class="tag tag-green">✓ 非侵入式</span>
-        <span class="tag tag-blue">时间窗: 2020–2026</span>
-      </div>
+      <div class="flex gap-2">${modeHtml}</div>
     </div>
     <details class="group">
       <summary class="text-xs font-semibold text-gray-400 uppercase tracking-wide cursor-pointer hover:text-gray-600 flex items-center gap-2 select-none">
@@ -844,7 +850,7 @@ function renderZone2(query, sp, data) {
         <div class="text-xs text-gray-400 mb-2">PubMed</div>
         <code class="text-xs text-green-400 mono break-all">${pubmedQ}</code>
         <div class="text-xs text-gray-400 mt-3 mb-1">Semantic Scholar</div>
-        <code class="text-xs text-green-400 mono">${selectedSpecies.map(s=>({cat:'feline cat',dog:'canine dog',rabbit:'rabbit lagomorph',bird:'avian parrot bird'})[s]||s).join(' ')} ${data.mesh[0].term.toLowerCase()} home monitoring noninvasive</code>
+        <code class="text-xs text-green-400 mono">${semanticQ}</code>
       </div>
     </details>
   `;
