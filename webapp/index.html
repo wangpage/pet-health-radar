@@ -260,7 +260,7 @@
       <button onclick="downloadMd()" class="text-xs text-gray-500 hover:text-gray-700 flex items-center gap-1 px-3 py-1 rounded-lg border border-gray-200 hover:border-gray-300 transition-all">
         ⬇ .md
       </button>
-      <button onclick="copyReport()" class="text-xs text-gray-500 hover:text-gray-700 flex items-center gap-1 px-3 py-1 rounded-lg border border-gray-200 hover:border-gray-300 transition-all">
+      <button onclick="copyReport(this)" class="text-xs text-gray-500 hover:text-gray-700 flex items-center gap-1 px-3 py-1 rounded-lg border border-gray-200 hover:border-gray-300 transition-all">
         📋 复制
       </button>
       <span class="text-xs text-gray-400 mono" id="z5-time"></span>
@@ -863,11 +863,10 @@ function renderZone3Skeleton() {
     </div>`;
 }
 
-function renderZone3(data, sp) {
-  const papersHtml = data.papers.slice(0, 5).map((p, i) => `
-    <div class="paper-item" onclick="window.open('https://pubmed.ncbi.nlm.nih.gov/?term='+encodeURIComponent(p.pubmedQ||p.title)+'&sort=date','_blank')">
+function _paperItemHtml(p) {
+  return `<div class="paper-item" onclick="window.open('https://pubmed.ncbi.nlm.nih.gov/?term='+encodeURIComponent('${encodeURIComponent(p.pubmedQ||p.title)}')+'&sort=date','_blank')">
       <div class="flex items-start justify-between gap-2 mb-1">
-        <div class="text-xs font-medium text-gray-800 leading-snug">${p.title}</div>
+        <div class="text-xs font-medium text-gray-800 leading-snug">${p.title.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>
         <span class="tag tag-blue text-xs flex-shrink-0">${p.tier === 1 ? '⭐ T1' : 'T2'}</span>
       </div>
       <div class="flex items-center gap-2 mt-1">
@@ -876,9 +875,30 @@ function renderZone3(data, sp) {
         <span class="text-xs text-gray-400">${p.cpyear}/年</span>
       </div>
       <div class="flex flex-wrap gap-1 mt-2">
-        ${p.signals.map(s => `<span class="tag tag-gray" style="font-size:10px">${s}</span>`).join('')}
+        ${(p.signals||[]).map(s => `<span class="tag tag-gray" style="font-size:10px">${s}</span>`).join('')}
       </div>
-    </div>`).join('');
+    </div>`;
+}
+
+function togglePapers(btn) {
+  const papers = window.__z3papers || [];
+  const container = document.getElementById('papers-list');
+  if (!container) return;
+  const isExpanded = btn.dataset.expanded === 'true';
+  if (isExpanded) {
+    container.innerHTML = papers.slice(0, 5).map(_paperItemHtml).join('');
+    btn.textContent = `展开全部 ${papers.length} 篇 ↓`;
+    btn.dataset.expanded = 'false';
+  } else {
+    container.innerHTML = papers.map(_paperItemHtml).join('');
+    btn.textContent = `收起 ↑`;
+    btn.dataset.expanded = 'true';
+  }
+}
+
+function renderZone3(data, sp) {
+  window.__z3papers = data.papers;
+  const papersHtml = data.papers.slice(0, 5).map(_paperItemHtml).join('');
 
   const featHtml = data.features.map(f => {
     const matColor = f.maturity === 'ready' ? 'green' : f.maturity === 'mod' ? 'amber' : 'red';
@@ -917,8 +937,8 @@ function renderZone3(data, sp) {
           <div class="text-sm font-semibold text-gray-700">📚 文献</div>
           <span class="tag tag-blue">${data.papers.length} 篇</span>
         </div>
-        ${papersHtml}
-        ${data.papers.length > 5 ? `<button onclick="togglePapers()" class="text-xs text-indigo-500 hover:text-indigo-700 mt-1">展开全部 ${data.papers.length} 篇 ↓</button>` : ''}
+        <div id="papers-list">${papersHtml}</div>
+        ${data.papers.length > 5 ? `<button id="toggle-papers-btn" onclick="togglePapers(this)" class="text-xs text-indigo-500 hover:text-indigo-700 mt-1">展开全部 ${data.papers.length} 篇 ↓</button>` : ''}
       </div>
       <div>
         <div class="flex items-center justify-between mb-3">
@@ -1312,14 +1332,13 @@ function downloadMd() {
   a.click();
 }
 
-function copyReport() {
+function copyReport(btn) {
   const data = window.__z5data;
   if (!data) return;
   const text = data.directions.map(d =>
     `${d.rank}. ${d.name}\n综合分 ${d.composite} · ${d.verdict}\n${d.judgment}\n`
   ).join('\n');
   navigator.clipboard.writeText(text).then(() => {
-    const btn = event.target;
     const orig = btn.textContent;
     btn.textContent = '✅ 已复制';
     setTimeout(() => btn.textContent = orig, 1500);
