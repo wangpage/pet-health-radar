@@ -944,7 +944,7 @@ function renderZone3(data, sp) {
           <div class="text-sm font-semibold text-gray-700">📚 文献</div>
           <span class="tag tag-blue">${data.papers.length} 篇</span>
         </div>
-        <div id="papers-list">${papersHtml}</div>
+        <div id="papers-list">${papersHtml || '<div class="text-xs text-gray-400 py-4 text-center">本地库暂无文献<br><span class="text-gray-300">运行 pet-health-radar ingest 导入数据</span></div>'}</div>
         ${data.papers.length > 5 ? `<button id="toggle-papers-btn" onclick="togglePapers(this)" class="text-xs text-indigo-500 hover:text-indigo-700 mt-1">展开全部 ${data.papers.length} 篇 ↓</button>` : ''}
       </div>
       <div>
@@ -964,7 +964,7 @@ function renderZone3(data, sp) {
           <div class="text-sm font-semibold text-gray-700">💻 GitHub</div>
           <span class="tag tag-purple">${data.repos.length} 个</span>
         </div>
-        ${reposHtml}
+        ${reposHtml || '<div class="text-xs text-gray-400 py-4 text-center">本地库暂无仓库<br><span class="text-gray-300">运行 pet-health-radar ingest 导入数据</span></div>'}
       </div>
     </div>`;
 }
