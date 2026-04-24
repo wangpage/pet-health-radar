@@ -13,6 +13,15 @@ cache/*.db
 cache/*.sqlite
 cache/hishel/
 cache/scheduler.db
+data/
+*.db
+*.sqlite
+
+# gstack QA 产物（本地质量检查报告，不入库）
+.gstack/
+
+# Claude / AI tooling（本地会话状态，不入库）
+.claude/
 
 # dlt 工作目录
 .dlt/
