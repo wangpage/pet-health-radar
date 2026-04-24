@@ -1514,7 +1514,8 @@ function _renderReportCards(data) {
       <div class="field"><strong>PubMed 查询</strong>：<code style="word-break:break-all">${_esc(m.keywords.pubmed)}</code></div>
       <div class="field"><strong>筛选</strong>：${m.filters.year_range} ｜ ${m.filters.feasibility_filter}</div>
       <div class="field"><strong>监测模式</strong>：${m.monitoring_modes.join('、')}</div>
-      <div class="field"><strong>本地库</strong>：${m.stats.papers_in_db} 篇文献 · ${m.stats.repos_in_db} 个仓库</div>
+      <div class="field"><strong>本次命中</strong>：${m.stats.papers_matched} 篇文献 · ${m.stats.repos_matched} 个仓库</div>
+      <div class="field"><strong>本地库总量</strong>：${m.stats.papers_in_db} 篇文献 · ${m.stats.repos_in_db} 个仓库</div>
     </div>`;
 
   const candidatesSection = `

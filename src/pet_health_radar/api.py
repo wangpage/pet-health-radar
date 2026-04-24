@@ -507,8 +507,13 @@ async def query_stream(req: QueryRequest) -> StreamingResponse:
 
             yield _sse(5, _zone5_data(scored))
 
-            # L6 · 研究报告合成
-            report = await asyncio.to_thread(synthesize_report, q, papers, repos, scored)
+            # L6 · 研究报告合成（带 DB 总量统计，区分"命中"vs"库总"）
+            with Session(engine()) as sess:
+                db_totals = {
+                    "papers": sess.exec(select(func.count()).select_from(Paper)).one(),
+                    "repos": sess.exec(select(func.count()).select_from(Repo)).one(),
+                }
+            report = await asyncio.to_thread(synthesize_report, q, papers, repos, scored, db_totals)
             yield _sse(6, report)
 
         except Exception as exc:

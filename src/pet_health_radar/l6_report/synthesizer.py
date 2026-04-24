@@ -50,7 +50,7 @@ def _species_label(species: list[str]) -> str:
 # ── Section 1: 研究方法 ─────────────────────────────────────────────────────
 
 
-def _methodology(q: QuerySchema, papers: list, repos: list) -> dict:
+def _methodology(q: QuerySchema, papers: list, repos: list, db_totals: dict | None = None) -> dict:
     mesh_terms = [m for m in (q.condition.mesh_terms or []) if m]
     mesh_list = "、".join(mesh_terms) if mesh_terms else "（未识别到标准 MeSH 词条）"
 
@@ -62,11 +62,20 @@ def _methodology(q: QuerySchema, papers: list, repos: list) -> dict:
         mode_tags.append("非侵入式")
 
     lo, hi = q.time_window
+    totals = db_totals or {}
+    db_total_papers = totals.get("papers", 0)
+    db_total_repos = totals.get("repos", 0)
     db_status_warning = None
-    if len(papers) == 0 and len(repos) == 0:
+    if db_total_papers == 0 and db_total_repos == 0:
         db_status_warning = (
             "⚠️ 当前本地库为空（0 篇文献、0 个仓库）。以下分析基于疾病先验与传感器 profile，"
-            "未纳入最新文献证据。建议运行 `pet-health-radar ingest pubmed` 补充学术数据后重跑。"
+            "未纳入最新文献证据。建议运行 `pet-health-radar ingest --source pubmed` "
+            "补充学术数据后重跑。"
+        )
+    elif len(papers) == 0:
+        db_status_warning = (
+            f"⚠️ 本地库有 {db_total_papers} 篇文献，但本次查询未命中任何论文。"
+            f"可能是关键词过窄或数据库尚未覆盖该主题。建议放宽查询词或增量摄取更多论文。"
         )
 
     return {
@@ -94,8 +103,10 @@ def _methodology(q: QuerySchema, papers: list, repos: list) -> dict:
             "feasibility_filter": "form factor 需满足家庭被动采集 + 非侵入约束",
         },
         "stats": {
-            "papers_in_db": len(papers),
-            "repos_in_db": len(repos),
+            "papers_matched": len(papers),
+            "repos_matched": len(repos),
+            "papers_in_db": db_total_papers,
+            "repos_in_db": db_total_repos,
         },
         "warning": db_status_warning,
     }
@@ -324,8 +335,9 @@ def _render_markdown(
     lines.append(f"- 监测模式：{ '、'.join(methodology['monitoring_modes']) }")
     lines.append("")
     lines.append(f"### 本地库统计")
-    lines.append(f"- 文献：{methodology['stats']['papers_in_db']} 篇")
-    lines.append(f"- 开源仓库：{methodology['stats']['repos_in_db']} 个")
+    s = methodology["stats"]
+    lines.append(f"- 本次查询命中：{s['papers_matched']} 篇文献 · {s['repos_matched']} 个仓库")
+    lines.append(f"- 本地库总量：{s['papers_in_db']} 篇文献 · {s['repos_in_db']} 个仓库")
     lines.append("")
 
     # Section 2
@@ -411,12 +423,14 @@ def synthesize(
     papers: list,
     repos: list,
     directions: list[dict],
+    db_totals: dict | None = None,
 ) -> dict[str, Any]:
     """合成一份完整研究报告。
 
     `directions` 应该是经过 L4 打分合成的 scored directions（含 composite/evidence/code/product 分）。
+    `db_totals` 可选，形如 {"papers": N, "repos": M} — 库总量统计，区别于本次查询命中数。
     """
-    methodology = _methodology(q, papers, repos)
+    methodology = _methodology(q, papers, repos, db_totals)
     candidates = _candidates(directions)
     top3 = _top3(directions)
     conclusion = _conclusion(directions, q)
