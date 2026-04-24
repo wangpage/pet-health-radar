@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from ..l1_intent.mesh_mapper import lookup as mesh_lookup
 from ..l1_intent.schema import QuerySchema
 from ..l2_evidence.translate import query_to_arxiv, query_to_pubmed, query_to_semantic_query
 from ..l5_report.direction_generator import FORM_FACTOR_PROFILES
@@ -50,9 +51,101 @@ def _species_label(species: list[str]) -> str:
 # ── Section 1: 研究方法 ─────────────────────────────────────────────────────
 
 
+_SPECIES_ZH = {
+    "cat": "🐱 猫 (Cats)",
+    "dog": "🐶 犬 (Dogs)",
+    "rabbit": "🐰 兔 (Rabbits)",
+    "bird": "🐦 鸟 (Birds)",
+    "small_mammal": "🐹 小型哺乳动物 (Rodentia, Guinea Pigs)",
+    "reptile": "🦎 爬行动物 (Reptiles)",
+}
+
+
+def _mesh_details(q: QuerySchema) -> list[dict]:
+    """对每个 MeSH 词条展开：term, id, tree, 解释。"""
+    out = []
+    for term in (q.condition.mesh_terms or []):
+        if not term:
+            continue
+        entry = mesh_lookup(term)
+        out.append({
+            "term": term,
+            "id": entry.mesh_id if entry else "",
+            "tree": entry.tree_numbers[0] if entry and entry.tree_numbers else "",
+            "purpose": "物种锁定" if term in {"Cats", "Dogs", "Rabbits", "Birds", "Rodentia", "Reptiles"}
+                       else "疾病/症状限定",
+        })
+    return out
+
+
+def _strategy_breakdown(q: QuerySchema) -> list[dict]:
+    """把 PubMed Boolean query 拆成子句，每条给自然语言解释。"""
+    out = []
+    sp_tokens = [s for s in q.species if s]
+    if sp_tokens:
+        out.append({
+            "clause": "物种子句",
+            "example": "(\"Cats\"[Mesh]) OR (\"Dogs\"[Mesh])" if len(sp_tokens) > 1
+                       else f"(\"{sp_tokens[0].capitalize()}s\"[Mesh])",
+            "note": f"把结果限定在 { '、'.join(_SPECIES_ZH.get(s, s) for s in sp_tokens) } 相关论文。",
+        })
+    disease_mesh = [m for m in (q.condition.mesh_terms or []) if m not in {"Cats", "Dogs", "Rabbits", "Birds", "Rodentia", "Reptiles"}]
+    if disease_mesh:
+        out.append({
+            "clause": "疾病/条件子句",
+            "example": " OR ".join(f'"{m}"[Mesh]' for m in disease_mesh[:3]),
+            "note": f"命中目标健康问题：{ '、'.join(disease_mesh) }。用 MeSH 而非自由词可避免同义词遗漏。",
+        })
+    if "home_setting" in q.monitoring_mode:
+        out.append({
+            "clause": "家庭场景子句",
+            "example": "(home monitoring OR home-based)",
+            "note": "过滤出明确探讨家庭/远程监测的研究，排除纯临床病例。",
+        })
+    if "non_invasive" in q.monitoring_mode:
+        out.append({
+            "clause": "非侵入子句",
+            "example": "(noninvasive OR non-invasive)",
+            "note": "过滤出不需要采血/电极/麻醉等侵入操作的研究。",
+        })
+    lo, hi = q.time_window
+    out.append({
+        "clause": "时间窗子句",
+        "example": f'("{lo}"[PDAT] : "{hi}"[PDAT])',
+        "note": f"只纳入 {lo}–{hi} 年间发表的论文，平衡近期相关性与样本量。",
+    })
+    return out
+
+
+def _serialize_matched_paper(p, rank: int) -> dict:
+    """为方法章节列出命中论文：标题/期刊/年份/链接。"""
+    pmid = getattr(p, "pubmed_id", None) or ""
+    doi = getattr(p, "doi", "") or ""
+    # 真实 DOI 才给 doi.org 链接；pmid:N 兜底则只用 PubMed
+    real_doi = doi if doi and not doi.startswith("pmid:") else ""
+    if pmid:
+        url = f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/"
+    elif real_doi:
+        url = f"https://doi.org/{real_doi}"
+    else:
+        url = ""
+    return {
+        "rank": rank,
+        "title": getattr(p, "title", "") or "",
+        "journal": getattr(p, "journal", "") or "—",
+        "year": getattr(p, "year", 0) or 0,
+        "pmid": pmid,
+        "doi": real_doi,
+        "url": url,
+        "mesh_terms": (getattr(p, "mesh_terms", []) or [])[:5],
+        "tldr": getattr(p, "semantic_tldr", None),
+    }
+
+
 def _methodology(q: QuerySchema, papers: list, repos: list, db_totals: dict | None = None) -> dict:
     mesh_terms = [m for m in (q.condition.mesh_terms or []) if m]
     mesh_list = "、".join(mesh_terms) if mesh_terms else "（未识别到标准 MeSH 词条）"
+    species_zh_list = [_SPECIES_ZH.get(s, s) for s in q.species]
 
     modes = q.monitoring_mode or []
     mode_tags = []
@@ -62,6 +155,22 @@ def _methodology(q: QuerySchema, papers: list, repos: list, db_totals: dict | No
         mode_tags.append("非侵入式")
 
     lo, hi = q.time_window
+
+    # 查询解析：自然语言描述 L1 做了什么
+    primary = q.condition.primary or ""
+    if primary and primary.lower() != "none":
+        condition_desc = f"识别到具体病名『{primary}』"
+    elif mesh_terms:
+        condition_desc = f"未识别到具体病名，但识别到 MeSH 词条"
+    else:
+        condition_desc = "未识别到具体疾病，按『广撒网』模式覆盖该物种所有高发病率疾病"
+
+    query_interpretation = (
+        f"原始查询『{q.raw_query}』被 L1 意图解析层处理为："
+        f"物种={ '、'.join(species_zh_list) }；{condition_desc}；"
+        f"监测约束={ '、'.join(mode_tags) or '无' }；时间窗={lo}–{hi}。"
+    )
+
     totals = db_totals or {}
     db_total_papers = totals.get("papers", 0)
     db_total_repos = totals.get("repos", 0)
@@ -78,14 +187,19 @@ def _methodology(q: QuerySchema, papers: list, repos: list, db_totals: dict | No
             f"可能是关键词过窄或数据库尚未覆盖该主题。建议放宽查询词或增量摄取更多论文。"
         )
 
+    matched_papers = [_serialize_matched_paper(p, i + 1) for i, p in enumerate(papers[:20])]
+
     return {
         "query": q.raw_query,
         "species": q.species,
-        "condition_primary": q.condition.primary or "（未明确）",
+        "species_zh": species_zh_list,
+        "condition_primary": primary or "（未明确）",
         "mesh_terms": mesh_terms,
         "mesh_list_str": mesh_list,
+        "mesh_details": _mesh_details(q),
         "monitoring_modes": mode_tags or ["通用"],
         "time_window": [lo, hi],
+        "query_interpretation": query_interpretation,
         "sources": [
             {"name": "PubMed (E-utilities)", "purpose": "同行评议生物医学文献主引擎"},
             {"name": "Semantic Scholar", "purpose": "扩展召回 + TL;DR 摘要"},
@@ -97,6 +211,7 @@ def _methodology(q: QuerySchema, papers: list, repos: list, db_totals: dict | No
             "semantic": query_to_semantic_query(q) or "—",
             "arxiv": query_to_arxiv(q) or "—",
         },
+        "strategy_breakdown": _strategy_breakdown(q),
         "filters": {
             "year_range": f"{lo}–{hi}",
             "journal_tier": "J Feline Med Surg / JVIM / JAVMA / Vet J 等为 Tier-1",
@@ -108,6 +223,7 @@ def _methodology(q: QuerySchema, papers: list, repos: list, db_totals: dict | No
             "papers_in_db": db_total_papers,
             "repos_in_db": db_total_repos,
         },
+        "matched_papers": matched_papers,
         "warning": db_status_warning,
     }
 
@@ -318,27 +434,75 @@ def _render_markdown(
     if methodology.get("warning"):
         lines.append(f"> {methodology['warning']}")
         lines.append("")
-    lines.append("### 数据源")
+
+    lines.append("### 1.1 查询解析")
+    lines.append("")
+    lines.append(methodology["query_interpretation"])
+    lines.append("")
+
+    lines.append("### 1.2 数据源")
+    lines.append("")
     for src in methodology["sources"]:
         lines.append(f"- **{src['name']}** — {src['purpose']}")
     lines.append("")
-    lines.append("### 关键词与检索策略")
-    lines.append(f"- **归一化 MeSH 词条**：{methodology['mesh_list_str']}")
-    lines.append(f"- **PubMed 查询**：`{methodology['keywords']['pubmed']}`")
-    lines.append(f"- **Semantic Scholar 查询**：`{methodology['keywords']['semantic']}`")
-    lines.append(f"- **arXiv 查询**：`{methodology['keywords']['arxiv']}`")
+
+    # MeSH 词条详情（关键改进：逐条解释）
+    if methodology.get("mesh_details"):
+        lines.append("### 1.3 MeSH 词条（已归一化）")
+        lines.append("")
+        lines.append("| 词条 | MeSH ID | 树位置 | 用途 |")
+        lines.append("|------|---------|--------|------|")
+        for m in methodology["mesh_details"]:
+            lines.append(f"| {m['term']} | `{m['id'] or '—'}` | `{m['tree'] or '—'}` | {m['purpose']} |")
+        lines.append("")
+
+    # 检索策略子句拆解（关键改进：不只是 raw query）
+    lines.append("### 1.4 检索策略拆解")
     lines.append("")
-    lines.append("### 筛选条件")
+    for s in methodology["strategy_breakdown"]:
+        lines.append(f"- **{s['clause']}** — `{s['example']}`")
+        lines.append(f"    说明：{s['note']}")
+    lines.append("")
+    lines.append("**最终拼装后的 PubMed 查询**：")
+    lines.append("")
+    lines.append(f"```")
+    lines.append(methodology["keywords"]["pubmed"])
+    lines.append(f"```")
+    lines.append("")
+    lines.append(f"- **Semantic Scholar 等价查询**：`{methodology['keywords']['semantic']}`")
+    lines.append(f"- **arXiv 等价查询**：`{methodology['keywords']['arxiv']}`")
+    lines.append("")
+
+    lines.append("### 1.5 筛选条件")
+    lines.append("")
     lines.append(f"- 年份范围：{methodology['filters']['year_range']}")
     lines.append(f"- 期刊 Tier 优先：{methodology['filters']['journal_tier']}")
     lines.append(f"- 场景约束：{methodology['filters']['feasibility_filter']}")
     lines.append(f"- 监测模式：{ '、'.join(methodology['monitoring_modes']) }")
     lines.append("")
-    lines.append(f"### 本地库统计")
+
+    lines.append("### 1.6 本地库统计")
+    lines.append("")
     s = methodology["stats"]
     lines.append(f"- 本次查询命中：{s['papers_matched']} 篇文献 · {s['repos_matched']} 个仓库")
     lines.append(f"- 本地库总量：{s['papers_in_db']} 篇文献 · {s['repos_in_db']} 个仓库")
     lines.append("")
+
+    # 匹配文献清单（关键改进：真实论文链接）
+    matched = methodology.get("matched_papers", [])
+    if matched:
+        lines.append(f"### 1.7 命中的 {len(matched)} 篇文献（按相关性排序）")
+        lines.append("")
+        for p in matched:
+            title = p["title"] or "（无标题）"
+            link_part = f"[PubMed ↗]({p['url']})" if p["url"] else ""
+            meta = f"_{p['journal']}_, {p['year']}" if p["year"] else f"_{p['journal']}_"
+            lines.append(f"{p['rank']}. **{title}** — {meta} {link_part}")
+            if p.get("tldr"):
+                lines.append(f"    > {p['tldr']}")
+            elif p.get("mesh_terms"):
+                lines.append(f"    _MeSH_: {', '.join(p['mesh_terms'])}")
+        lines.append("")
 
     # Section 2
     lines.append(f"## 2. 候选方向梳理（共 {len(candidates)} 个）")

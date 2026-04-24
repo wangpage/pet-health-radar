@@ -100,6 +100,15 @@
   .md-doc strong { color: #111827; font-weight: 600; }
   .md-doc a { color: #4f46e5; text-decoration: underline; }
   .md-doc hr { border: none; border-top: 1px dashed #e5e7eb; margin: 24px 0; }
+  .md-doc ol { margin: 8px 0; padding-left: 26px; list-style: decimal; }
+  .md-doc em { font-style: italic; color: #4b5563; }
+  .md-doc .md-table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px; }
+  .md-doc .md-table th, .md-doc .md-table td { padding: 8px 10px; border: 1px solid #e5e7eb; text-align: left; vertical-align: top; }
+  .md-doc .md-table th { background: #f9fafb; font-weight: 600; color: #374151; }
+  .md-doc .md-pre { background: #0f172a; color: #a7f3d0; padding: 12px 14px; border-radius: 8px;
+    overflow-x: auto; margin: 10px 0; font-size: 12px; line-height: 1.5; }
+  .md-doc .md-pre code { background: transparent; color: inherit; padding: 0; }
+  .md-doc .md-sub { margin-top: 4px; padding-left: 4px; color: #6b7280; font-size: 13px; }
 
   /* Report cards view */
   .report-section { background: white; border-radius: 14px; border: 1px solid #e8eaf0;
@@ -1447,29 +1456,102 @@ function renderMd(md) {
   const lines = md.split('\n');
   const out = [];
   let inList = false;
+  let inOrdered = false;
+  let inCodeBlock = false;
+  let codeBuffer = [];
+  let tableBuffer = [];   // collected consecutive |...| lines, flushed on break
   const closeList = () => { if (inList) { out.push('</ul>'); inList = false; } };
+  const closeOrdered = () => { if (inOrdered) { out.push('</ol>'); inOrdered = false; } };
+  const flushTable = () => {
+    if (!tableBuffer.length) return;
+    // skip the separator row (|---|---|)
+    const rows = tableBuffer.filter(r => !/^\s*\|?[-:\s|]+\|?\s*$/.test(r));
+    if (!rows.length) { tableBuffer = []; return; }
+    const parseRow = r => r.replace(/^\s*\|/,'').replace(/\|\s*$/,'').split('|').map(c => c.trim());
+    const header = parseRow(rows[0]);
+    const body = rows.slice(1).map(parseRow);
+    let html = '<table class="md-table"><thead><tr>';
+    html += header.map(h => `<th>${formatInline(esc(h))}</th>`).join('');
+    html += '</tr></thead><tbody>';
+    for (const r of body) {
+      html += '<tr>' + r.map(c => `<td>${formatInline(esc(c))}</td>`).join('') + '</tr>';
+    }
+    html += '</tbody></table>';
+    out.push(html);
+    tableBuffer = [];
+  };
 
   for (let raw of lines) {
     const line = raw;
-    if (/^---+\s*$/.test(line)) { closeList(); out.push('<hr>'); continue; }
-    if (/^###\s+/.test(line)) { closeList(); out.push('<h3>' + formatInline(esc(line.replace(/^###\s+/,''))) + '</h3>'); continue; }
-    if (/^##\s+/.test(line)) { closeList(); out.push('<h2>' + formatInline(esc(line.replace(/^##\s+/,''))) + '</h2>'); continue; }
-    if (/^#\s+/.test(line)) { closeList(); out.push('<h1>' + formatInline(esc(line.replace(/^#\s+/,''))) + '</h1>'); continue; }
-    if (/^>\s+/.test(line)) { closeList(); out.push('<blockquote>' + formatInline(esc(line.replace(/^>\s+/,''))) + '</blockquote>'); continue; }
+    // fenced code blocks
+    if (/^```/.test(line)) {
+      if (inCodeBlock) {
+        out.push('<pre class="md-pre"><code>' + esc(codeBuffer.join('\n')) + '</code></pre>');
+        codeBuffer = [];
+        inCodeBlock = false;
+      } else {
+        closeList(); closeOrdered(); flushTable();
+        inCodeBlock = true;
+      }
+      continue;
+    }
+    if (inCodeBlock) { codeBuffer.push(line); continue; }
+
+    // tables (gfm): collect | ... | lines
+    if (/^\s*\|.*\|\s*$/.test(line)) {
+      closeList(); closeOrdered();
+      tableBuffer.push(line);
+      continue;
+    } else if (tableBuffer.length) {
+      flushTable();
+    }
+
+    if (/^---+\s*$/.test(line)) { closeList(); closeOrdered(); out.push('<hr>'); continue; }
+    if (/^###\s+/.test(line)) { closeList(); closeOrdered(); out.push('<h3>' + formatInline(esc(line.replace(/^###\s+/,''))) + '</h3>'); continue; }
+    if (/^##\s+/.test(line)) { closeList(); closeOrdered(); out.push('<h2>' + formatInline(esc(line.replace(/^##\s+/,''))) + '</h2>'); continue; }
+    if (/^#\s+/.test(line)) { closeList(); closeOrdered(); out.push('<h1>' + formatInline(esc(line.replace(/^#\s+/,''))) + '</h1>'); continue; }
+    if (/^>\s+/.test(line)) { closeList(); closeOrdered(); out.push('<blockquote>' + formatInline(esc(line.replace(/^>\s+/,''))) + '</blockquote>'); continue; }
+    // ordered list "1. foo"
+    if (/^\d+\.\s+/.test(line)) {
+      closeList();
+      if (!inOrdered) { out.push('<ol>'); inOrdered = true; }
+      out.push('<li>' + formatInline(esc(line.replace(/^\d+\.\s+/,''))) + '</li>');
+      continue;
+    }
+    // nested/indented list-continuation: 4-space indent under a list item
+    if (inOrdered && /^\s{2,}/.test(line)) {
+      // append as sub-paragraph to last <li>
+      const last = out.length - 1;
+      if (last >= 0 && out[last].startsWith('<li>')) {
+        out[last] = out[last].replace('</li>', '<div class="md-sub">' + formatInline(esc(line.trim())) + '</div></li>');
+        continue;
+      }
+    }
     if (/^-\s+/.test(line)) {
+      closeOrdered();
       if (!inList) { out.push('<ul>'); inList = true; }
       out.push('<li>' + formatInline(esc(line.replace(/^-\s+/,''))) + '</li>');
       continue;
     }
-    if (/^\s*$/.test(line)) { closeList(); out.push(''); continue; }
-    closeList();
+    if (inList && /^\s{2,}/.test(line)) {
+      const last = out.length - 1;
+      if (last >= 0 && out[last].startsWith('<li>')) {
+        out[last] = out[last].replace('</li>', '<div class="md-sub">' + formatInline(esc(line.trim())) + '</div></li>');
+        continue;
+      }
+    }
+    if (/^\s*$/.test(line)) { closeList(); closeOrdered(); out.push(''); continue; }
+    closeList(); closeOrdered();
     out.push('<p>' + formatInline(esc(line)) + '</p>');
   }
-  closeList();
+  closeList(); closeOrdered(); flushTable();
+  if (inCodeBlock && codeBuffer.length) {
+    out.push('<pre class="md-pre"><code>' + esc(codeBuffer.join('\n')) + '</code></pre>');
+  }
   return out.join('\n');
 }
 
-// Bold / code / link inline formatting (applied AFTER html-escape)
+// Bold / italic / code / link inline formatting (applied AFTER html-escape)
 function formatInline(s) {
   // [text](url) — url may contain escaped &amp;
   s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
@@ -1477,6 +1559,8 @@ function formatInline(s) {
   s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
   // **bold**
   s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  // _italic_ (single underscore, no internal underscores)
+  s = s.replace(/(^|[^\w])_([^_\n]+?)_(?=[^\w]|$)/g, '$1<em>$2</em>');
   return s;
 }
 
@@ -1505,17 +1589,71 @@ function switchReportView(view, btn) {
 
 function _renderReportCards(data) {
   const m = data.methodology;
+  const meshRows = (m.mesh_details || []).map(md => `
+    <tr><td>${_esc(md.term)}</td><td style="font-family:monospace;color:#6b7280">${_esc(md.id || '—')}</td><td style="font-family:monospace;color:#6b7280">${_esc(md.tree || '—')}</td><td style="color:#4b5563">${_esc(md.purpose)}</td></tr>`).join('');
+
+  const strategyRows = (m.strategy_breakdown || []).map(s => `
+    <div style="margin:6px 0;padding:8px 10px;background:#f9fafb;border-radius:6px;font-size:12px">
+      <div><strong>${_esc(s.clause)}</strong>　<code style="background:#0f172a;color:#a7f3d0;padding:2px 6px;border-radius:4px;font-size:11px">${_esc(s.example)}</code></div>
+      <div style="color:#6b7280;margin-top:4px">${_esc(s.note)}</div>
+    </div>`).join('');
+
+  const papersHtml = (m.matched_papers || []).map(p => `
+    <div style="padding:8px 0;border-bottom:1px solid #f1f5f9;font-size:12px">
+      <div><span style="color:#9ca3af;font-weight:600;margin-right:6px">${p.rank}.</span>
+        ${p.url ? `<a href="${_esc(p.url)}" target="_blank" rel="noopener" style="color:#1f2937;font-weight:500;text-decoration:none;border-bottom:1px dotted #9ca3af">${_esc(p.title)}</a>` : `<span style="color:#1f2937;font-weight:500">${_esc(p.title)}</span>`}
+        ${p.url ? ` <a href="${_esc(p.url)}" target="_blank" style="color:#4f46e5;font-size:10px;margin-left:4px">PubMed ↗</a>` : ''}
+      </div>
+      <div style="color:#6b7280;margin-top:2px;font-style:italic">${_esc(p.journal)}, ${p.year}${p.pmid ? ` ｜ PMID: ${_esc(p.pmid)}` : ''}</div>
+      ${p.tldr ? `<div style="color:#4b5563;margin-top:3px;padding:4px 8px;background:#f9fafb;border-left:2px solid #cbd5e1;font-size:11px">${_esc(p.tldr)}</div>` : ''}
+    </div>`).join('');
+
   const methodologySection = `
     <div class="report-section">
       <div class="report-section-title">🔬 1. 研究方法</div>
-      ${m.warning ? `<blockquote style="border-left:3px solid #f59e0b;background:#fffbeb;padding:10px 14px;margin:0 0 12px;border-radius:0 6px 6px 0;color:#92400e;font-size:13px">${m.warning}</blockquote>` : ''}
-      <div class="field"><strong>数据源</strong>：${m.sources.map(s=>s.name).join('、')}</div>
-      <div class="field"><strong>归一化 MeSH</strong>：${m.mesh_list_str}</div>
-      <div class="field"><strong>PubMed 查询</strong>：<code style="word-break:break-all">${_esc(m.keywords.pubmed)}</code></div>
-      <div class="field"><strong>筛选</strong>：${m.filters.year_range} ｜ ${m.filters.feasibility_filter}</div>
-      <div class="field"><strong>监测模式</strong>：${m.monitoring_modes.join('、')}</div>
-      <div class="field"><strong>本次命中</strong>：${m.stats.papers_matched} 篇文献 · ${m.stats.repos_matched} 个仓库</div>
-      <div class="field"><strong>本地库总量</strong>：${m.stats.papers_in_db} 篇文献 · ${m.stats.repos_in_db} 个仓库</div>
+      ${m.warning ? `<blockquote style="border-left:3px solid #f59e0b;background:#fffbeb;padding:10px 14px;margin:0 0 12px;border-radius:0 6px 6px 0;color:#92400e;font-size:13px">${_esc(m.warning)}</blockquote>` : ''}
+
+      <div style="margin-bottom:14px">
+        <div style="font-size:13px;font-weight:600;color:#374151;margin-bottom:6px">1.1 查询解析</div>
+        <div style="font-size:12px;color:#4b5563;line-height:1.6">${_esc(m.query_interpretation)}</div>
+      </div>
+
+      <div style="margin-bottom:14px">
+        <div style="font-size:13px;font-weight:600;color:#374151;margin-bottom:6px">1.2 数据源</div>
+        ${m.sources.map(s => `<div class="field"><strong>${_esc(s.name)}</strong> — ${_esc(s.purpose)}</div>`).join('')}
+      </div>
+
+      ${meshRows ? `
+      <div style="margin-bottom:14px">
+        <div style="font-size:13px;font-weight:600;color:#374151;margin-bottom:6px">1.3 MeSH 词条</div>
+        <table class="md-table"><thead><tr><th>词条</th><th>MeSH ID</th><th>树位置</th><th>用途</th></tr></thead><tbody>${meshRows}</tbody></table>
+      </div>` : ''}
+
+      <div style="margin-bottom:14px">
+        <div style="font-size:13px;font-weight:600;color:#374151;margin-bottom:6px">1.4 检索策略拆解</div>
+        ${strategyRows}
+        <div style="margin-top:8px;font-size:12px"><strong>完整 PubMed 查询</strong>：<code style="word-break:break-all;background:#0f172a;color:#a7f3d0;padding:2px 6px;border-radius:4px;font-size:11px">${_esc(m.keywords.pubmed)}</code></div>
+      </div>
+
+      <div style="margin-bottom:14px">
+        <div style="font-size:13px;font-weight:600;color:#374151;margin-bottom:6px">1.5 筛选条件</div>
+        <div class="field"><strong>年份范围</strong>：${_esc(m.filters.year_range)}</div>
+        <div class="field"><strong>期刊 Tier</strong>：${_esc(m.filters.journal_tier)}</div>
+        <div class="field"><strong>场景约束</strong>：${_esc(m.filters.feasibility_filter)}</div>
+        <div class="field"><strong>监测模式</strong>：${m.monitoring_modes.map(_esc).join('、')}</div>
+      </div>
+
+      <div style="margin-bottom:14px">
+        <div style="font-size:13px;font-weight:600;color:#374151;margin-bottom:6px">1.6 本地库统计</div>
+        <div class="field"><strong>本次命中</strong>：${m.stats.papers_matched} 篇文献 · ${m.stats.repos_matched} 个仓库</div>
+        <div class="field"><strong>本地库总量</strong>：${m.stats.papers_in_db} 篇文献 · ${m.stats.repos_in_db} 个仓库</div>
+      </div>
+
+      ${papersHtml ? `
+      <div>
+        <div style="font-size:13px;font-weight:600;color:#374151;margin-bottom:6px">1.7 命中的 ${(m.matched_papers || []).length} 篇文献</div>
+        ${papersHtml}
+      </div>` : ''}
     </div>`;
 
   const candidatesSection = `
