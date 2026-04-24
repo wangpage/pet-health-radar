@@ -53,20 +53,31 @@ def _esearch(term: str, retmax: int = 500, mindate: str | None = None) -> list[s
 
 
 def _efetch(pmids: list[str]) -> str:
-    """返回 PubMed XML 原文，批量模式。"""
+    """返回 PubMed XML 原文，批量模式（分片以避免 URI 过长 414）。"""
     if not pmids:
         return ""
-    params = {
-        "db": "pubmed",
-        "id": ",".join(pmids),
-        "retmode": "xml",
-        "tool": "pet-health-radar",
-        "email": settings.pubmed_email,
-    }
-    if settings.pubmed_api_key:
-        params["api_key"] = settings.pubmed_api_key
+    # NCBI 推荐 efetch 批次 <= 200；这里用 100 更保守避免 URI 长度限制。
+    BATCH = 100
+    parts: list[str] = []
     with client("pubmed") as c:
-        return get_text(c, f"{EUTILS_BASE}/efetch.fcgi", params=params)
+        for i in range(0, len(pmids), BATCH):
+            chunk = pmids[i:i + BATCH]
+            params = {
+                "db": "pubmed",
+                "id": ",".join(chunk),
+                "retmode": "xml",
+                "tool": "pet-health-radar",
+                "email": settings.pubmed_email,
+            }
+            if settings.pubmed_api_key:
+                params["api_key"] = settings.pubmed_api_key
+            parts.append(get_text(c, f"{EUTILS_BASE}/efetch.fcgi", params=params))
+    # 拼成一个伪 <PubmedArticleSet> 便于 _parse_xml 一次处理
+    combined_inner = "".join(
+        p.split("<PubmedArticleSet>", 1)[-1].rsplit("</PubmedArticleSet>", 1)[0]
+        for p in parts if "<PubmedArticleSet>" in p
+    )
+    return f"<PubmedArticleSet>{combined_inner}</PubmedArticleSet>"
 
 
 def _http_get_json(c, url: str, params: dict[str, Any]) -> Any:

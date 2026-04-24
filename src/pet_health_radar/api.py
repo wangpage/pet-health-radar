@@ -30,6 +30,7 @@ from .l2_evidence.translate import query_to_arxiv, query_to_pubmed, query_to_sem
 from .l3_code import extract_health_metrics, link_top_repos_for
 from .l4_rank.compose import compose_direction_score
 from .l5_report.direction_generator import FORM_FACTOR_PROFILES, _SIGNAL_FF_MAP, generate_directions
+from .l6_report import synthesize as synthesize_report
 from .pipeline import (
     _fallback_direction,
     _judgment,
@@ -505,6 +506,10 @@ async def query_stream(req: QueryRequest) -> StreamingResponse:
                 scored.append(d)
 
             yield _sse(5, _zone5_data(scored))
+
+            # L6 · 研究报告合成
+            report = await asyncio.to_thread(synthesize_report, q, papers, repos, scored)
+            yield _sse(6, report)
 
         except Exception as exc:
             log.exception("Pipeline error: %s", exc)

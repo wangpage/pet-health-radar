@@ -51,12 +51,10 @@ def client(source: str = "default", headers: dict[str, str] | None = None) -> ht
         with client("pubmed") as c:
             data = get_json(c, url, params=...)
     """
-    transport = hishel.CacheTransport(
-        transport=httpx.HTTPTransport(retries=0),
-        storage=_storage(),
-    )
+    # NOTE: hishel 1.x removed CacheTransport; fall back to plain httpx (no HTTP cache).
+    # If we need caching back, migrate to hishel.SyncCacheProxy API.
     return httpx.Client(
-        transport=transport,
+        transport=httpx.HTTPTransport(retries=0),
         limits=_LIMITS_BY_SOURCE.get(source, _LIMITS_BY_SOURCE["default"]),
         timeout=httpx.Timeout(30.0, connect=10.0),
         headers=headers or {},

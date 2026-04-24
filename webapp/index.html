@@ -76,6 +76,44 @@
     cursor: pointer; color: #64748b; transition: all 0.2s; }
   .tab.active { background: white; color: #4f46e5; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
 
+  /* Page-level view toggle (Report ↔ Pipeline) */
+  .page-tab-bar { display: flex; gap: 4px; background: #eef2ff; padding: 5px; border-radius: 12px;
+    width: fit-content; border: 1px solid #c7d2fe; }
+  .page-tab { padding: 8px 18px; border-radius: 8px; font-size: 14px; font-weight: 600;
+    cursor: pointer; color: #6366f1; transition: all 0.2s; background: transparent; border: none; }
+  .page-tab:hover { background: #ddd6fe; }
+  .page-tab.active { background: white; color: #4338ca; box-shadow: 0 2px 6px rgba(79,70,229,.15); }
+
+  /* Markdown doc renderer */
+  .md-doc { line-height: 1.7; color: #1f2937; }
+  .md-doc h1 { font-size: 22px; font-weight: 700; margin: 18px 0 12px; color: #111827;
+    border-bottom: 2px solid #e5e7eb; padding-bottom: 8px; }
+  .md-doc h2 { font-size: 18px; font-weight: 700; margin: 28px 0 10px; color: #111827; }
+  .md-doc h3 { font-size: 15px; font-weight: 600; margin: 20px 0 8px; color: #1f2937; }
+  .md-doc p { margin: 8px 0; }
+  .md-doc ul { margin: 8px 0; padding-left: 22px; list-style: disc; }
+  .md-doc li { margin: 4px 0; }
+  .md-doc code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 12px;
+    font-family: 'JetBrains Mono', monospace; color: #0f172a; word-break: break-all; }
+  .md-doc blockquote { border-left: 3px solid #fbbf24; background: #fffbeb; padding: 10px 14px;
+    margin: 12px 0; border-radius: 0 6px 6px 0; color: #92400e; font-size: 13px; }
+  .md-doc strong { color: #111827; font-weight: 600; }
+  .md-doc a { color: #4f46e5; text-decoration: underline; }
+  .md-doc hr { border: none; border-top: 1px dashed #e5e7eb; margin: 24px 0; }
+
+  /* Report cards view */
+  .report-section { background: white; border-radius: 14px; border: 1px solid #e8eaf0;
+    padding: 22px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.04); }
+  .report-section-title { display: flex; align-items: center; gap: 10px; margin-bottom: 14px;
+    font-size: 16px; font-weight: 700; color: #111827; }
+  .candidate-card { border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px; margin-bottom: 10px; }
+  .candidate-card h4 { font-size: 14px; font-weight: 700; color: #1f2937; margin-bottom: 8px; }
+  .candidate-card .field { font-size: 12px; color: #4b5563; margin: 4px 0; line-height: 1.5; }
+  .candidate-card .field strong { color: #1f2937; }
+  .top-medal-1 { background: linear-gradient(135deg,#fef9c3,#fef08a); border: 2px solid #fbbf24; }
+  .top-medal-2 { background: linear-gradient(135deg,#f1f5f9,#e2e8f0); border: 2px solid #94a3b8; }
+  .top-medal-3 { background: linear-gradient(135deg,#fff7ed,#fed7aa); border: 2px solid #fb923c; }
+
   /* Direction card medal */
   .medal-1 { background: linear-gradient(135deg, #fef3c7, #fde68a); border: 1.5px solid #fbbf24; }
   .medal-2 { background: linear-gradient(135deg, #f1f5f9, #e2e8f0); border: 1.5px solid #94a3b8; }
@@ -143,6 +181,12 @@
 
 <!-- ═══ MAIN CONTENT ═══════════════════════════════════════════════════════ -->
 <main class="max-w-4xl mx-auto px-4 py-8 space-y-2">
+
+<!-- ═══ PAGE-LEVEL VIEW TOGGLE (Report ↔ Pipeline) ═══════════════════════ -->
+<div id="page-view-bar" class="page-tab-bar mb-4" style="display:none">
+  <button class="page-tab active" data-view="report" onclick="switchPageView('report')">📄 研究报告</button>
+  <button class="page-tab" data-view="pipeline" onclick="switchPageView('pipeline')">🔧 管道详情</button>
+</div>
 
 <!-- ═══ ZONE 1: 输入区 ═══════════════════════════════════════════════════ -->
 <section class="zone visible card p-6" id="zone1">
@@ -267,6 +311,29 @@
     </span>
   </div>
   <div id="zone5-content"></div>
+</section>
+
+<div class="pipe-connector" id="pipe5" style="opacity:0"><div class="pipe-line"></div></div>
+
+<!-- ═══ ZONE 6: 研究报告（L6 合成） ═════════════════════════════════════════ -->
+<section class="zone card p-6" id="zone6" style="display:none">
+  <div class="zone-header">
+    <div class="zone-badge" style="background:#dbeafe;color:#1d4ed8">6</div>
+    <h2>研究报告 · L6 综合分析</h2>
+    <span class="ml-auto flex items-center gap-2">
+      <div class="tab-bar" style="margin-right:8px">
+        <div class="tab active" onclick="switchReportView('doc',this)">长文档</div>
+        <div class="tab" onclick="switchReportView('cards',this)">卡片</div>
+      </div>
+      <button onclick="downloadReport()" class="text-xs text-gray-500 hover:text-gray-700 flex items-center gap-1 px-3 py-1 rounded-lg border border-gray-200 hover:border-gray-300 transition-all">
+        ⬇ .md
+      </button>
+      <button onclick="copyFullReport(this)" class="text-xs text-gray-500 hover:text-gray-700 flex items-center gap-1 px-3 py-1 rounded-lg border border-gray-200 hover:border-gray-300 transition-all">
+        📋 复制
+      </button>
+    </span>
+  </div>
+  <div id="zone6-content"></div>
 </section>
 
 <div class="pb-20"></div>
@@ -737,7 +804,18 @@ async function startPipeline() {
           renderZone5(event.data, sp);
           showPipe('pipe4');
           revealZone('zone5');
-          setTimeout(() => scrollTo('zone5'), 100);
+          // 管道视图下才滚到 zone5；报告视图下让用户停留在 zone6
+          if (currentPageView === 'pipeline') setTimeout(() => scrollTo('zone5'), 100);
+        } else if (event.zone === 6) {
+          renderReport(event.data);
+          // 让页面级 view toggle 显现
+          document.getElementById('page-view-bar').style.display = 'flex';
+          showPipe('pipe5');
+          revealZone('zone6');
+          // 默认报告视图下滚到 zone6 顶端
+          if (currentPageView === 'report') setTimeout(() => scrollTo('zone6'), 100);
+          // 同步隐藏/显示管道 zones（初次需要触发一次）
+          applyPageView(currentPageView);
         } else if (event.zone === 'error') {
           console.error('Pipeline error:', event.data.message);
           btn.textContent = '❌ 查询出错，重试';
@@ -1350,6 +1428,198 @@ function copyReport(btn) {
     btn.textContent = '✅ 已复制';
     setTimeout(() => btn.textContent = orig, 1500);
   });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ZONE 6: RESEARCH REPORT (L6)
+// ═══════════════════════════════════════════════════════════════════════════
+
+let currentPageView = 'report';   // 'report' | 'pipeline'
+let currentReportView = 'doc';     // 'doc' | 'cards'
+
+// Minimal Markdown → HTML renderer. No deps.
+// Supports: # h1, ## h2, ### h3, **bold**, `code`, - lists, > blockquote, [text](url), ---, paragraphs.
+function renderMd(md) {
+  const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const lines = md.split('\n');
+  const out = [];
+  let inList = false;
+  const closeList = () => { if (inList) { out.push('</ul>'); inList = false; } };
+
+  for (let raw of lines) {
+    const line = raw;
+    if (/^---+\s*$/.test(line)) { closeList(); out.push('<hr>'); continue; }
+    if (/^###\s+/.test(line)) { closeList(); out.push('<h3>' + formatInline(esc(line.replace(/^###\s+/,''))) + '</h3>'); continue; }
+    if (/^##\s+/.test(line)) { closeList(); out.push('<h2>' + formatInline(esc(line.replace(/^##\s+/,''))) + '</h2>'); continue; }
+    if (/^#\s+/.test(line)) { closeList(); out.push('<h1>' + formatInline(esc(line.replace(/^#\s+/,''))) + '</h1>'); continue; }
+    if (/^>\s+/.test(line)) { closeList(); out.push('<blockquote>' + formatInline(esc(line.replace(/^>\s+/,''))) + '</blockquote>'); continue; }
+    if (/^-\s+/.test(line)) {
+      if (!inList) { out.push('<ul>'); inList = true; }
+      out.push('<li>' + formatInline(esc(line.replace(/^-\s+/,''))) + '</li>');
+      continue;
+    }
+    if (/^\s*$/.test(line)) { closeList(); out.push(''); continue; }
+    closeList();
+    out.push('<p>' + formatInline(esc(line)) + '</p>');
+  }
+  closeList();
+  return out.join('\n');
+}
+
+// Bold / code / link inline formatting (applied AFTER html-escape)
+function formatInline(s) {
+  // [text](url) — url may contain escaped &amp;
+  s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  // `code`
+  s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+  // **bold**
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  return s;
+}
+
+function renderReport(data) {
+  window.__z6data = data;
+  _renderReportView(currentReportView);
+}
+
+function _renderReportView(view) {
+  const container = document.getElementById('zone6-content');
+  const data = window.__z6data;
+  if (!data) { container.innerHTML = ''; return; }
+  if (view === 'doc') {
+    container.innerHTML = '<div class="md-doc">' + renderMd(data.markdown) + '</div>';
+  } else {
+    container.innerHTML = _renderReportCards(data);
+  }
+}
+
+function switchReportView(view, btn) {
+  currentReportView = view;
+  btn.parentElement.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  _renderReportView(view);
+}
+
+function _renderReportCards(data) {
+  const m = data.methodology;
+  const methodologySection = `
+    <div class="report-section">
+      <div class="report-section-title">🔬 1. 研究方法</div>
+      ${m.warning ? `<blockquote style="border-left:3px solid #f59e0b;background:#fffbeb;padding:10px 14px;margin:0 0 12px;border-radius:0 6px 6px 0;color:#92400e;font-size:13px">${m.warning}</blockquote>` : ''}
+      <div class="field"><strong>数据源</strong>：${m.sources.map(s=>s.name).join('、')}</div>
+      <div class="field"><strong>归一化 MeSH</strong>：${m.mesh_list_str}</div>
+      <div class="field"><strong>PubMed 查询</strong>：<code style="word-break:break-all">${_esc(m.keywords.pubmed)}</code></div>
+      <div class="field"><strong>筛选</strong>：${m.filters.year_range} ｜ ${m.filters.feasibility_filter}</div>
+      <div class="field"><strong>监测模式</strong>：${m.monitoring_modes.join('、')}</div>
+      <div class="field"><strong>本地库</strong>：${m.stats.papers_in_db} 篇文献 · ${m.stats.repos_in_db} 个仓库</div>
+    </div>`;
+
+  const candidatesSection = `
+    <div class="report-section">
+      <div class="report-section-title">📋 2. 候选方向（${data.candidates.length}）</div>
+      ${data.candidates.map(c => `
+        <div class="candidate-card">
+          <h4>#${c.rank}　${_esc(c.name)}</h4>
+          <div class="field"><strong>监测指标</strong>：${c.signals.map(_esc).join('、') || '—'}</div>
+          <div class="field"><strong>对应疾病</strong>：${_esc(c.disease)} <span style="color:#9ca3af">${_esc(c.disease_code)}</span> ${typeof c.prevalence === 'number' ? `（老年患病率 ${Math.round(c.prevalence*100)}%）` : ''}</div>
+          <div class="field"><strong>技术路线</strong>：${_esc(c.technical_approach)}</div>
+          <div class="field"><strong>消费化潜力</strong>：${_esc(c.consumerization_reason)}</div>
+          <div class="field"><strong>落地障碍</strong>：${_esc(c.barriers)}</div>
+          <div class="field"><strong>时间线</strong>：${_esc(c.timeline)} ｜ <strong>综合分</strong> ${c.composite}</div>
+        </div>`).join('')}
+    </div>`;
+
+  const top3Section = `
+    <div class="report-section">
+      <div class="report-section-title">🏆 3. Top 3 推荐方向</div>
+      ${data.top3.map(t => `
+        <div class="candidate-card top-medal-${t.rank}">
+          <h4>${t.medal}　Top ${t.rank}：${_esc(t.name)}</h4>
+          <div class="field"><strong>排序理由</strong>：${_esc(t.rationale)}</div>
+          <div class="field"><strong>产品形态</strong>：${_esc(t.product_form.form_factor)} ｜ 对标 ${(t.product_form.analogs||[]).slice(0,3).map(_esc).join('、') || '—'} ｜ 成熟度 ${_esc(t.product_form.maturity)} ｜ BOM ≈ $${t.product_form.unit_cost_usd}</div>
+          <div class="field"><strong>与项目协同</strong>：${_esc(t.synergy)}</div>
+          <div class="field">${formatInline(_esc(t.timeline))}</div>
+        </div>`).join('')}
+    </div>`;
+
+  const conclusionSection = `
+    <div class="report-section">
+      <div class="report-section-title">📝 4. 结论</div>
+      <div style="font-size:14px;line-height:1.7;color:#1f2937">${formatInline(_esc(data.conclusion)).replace(/\n\n/g,'</p><p>').replace(/^/,'<p>').replace(/$/,'</p>')}</div>
+    </div>`;
+
+  const techStackSection = `
+    <div class="report-section">
+      <div class="report-section-title">🛠 附录 A：技术参考（Top 3 硬件 / AI / GitHub）</div>
+      ${data.tech_stack.map(ts => `
+        <div class="candidate-card">
+          <h4>${_esc(ts.direction_name)}　<span style="color:#6b7280;font-weight:400;font-size:12px">（${_esc(ts.form_factor)}）</span></h4>
+          ${ts.hardware ? `
+            <div class="field"><strong>硬件</strong>：
+              ${ts.hardware.sensors ? `传感器：${ts.hardware.sensors.map(_esc).join('、')} ｜ ` : ''}
+              ${ts.hardware.mcu ? `MCU：${_esc(ts.hardware.mcu)} ｜ ` : ''}
+              ${ts.hardware.connectivity ? `连接：${_esc(ts.hardware.connectivity)} ｜ ` : ''}
+              ${ts.hardware.power ? `供电：${_esc(ts.hardware.power)}` : ''}
+            </div>` : ''}
+          ${ts.ai_models && ts.ai_models.length ? `
+            <div class="field"><strong>AI 模型</strong>：
+              ${ts.ai_models.map(m => `<span style="display:inline-block;margin:2px 6px 2px 0;padding:2px 8px;background:#eef2ff;color:#4338ca;border-radius:6px;font-size:11px">${_esc(m.name)}</span>`).join('')}
+            </div>` : ''}
+          ${ts.github_refs && ts.github_refs.length ? `
+            <div class="field"><strong>GitHub</strong>：<br>
+              ${ts.github_refs.map(g => `<a href="https://github.com/${_esc(g.repo)}" target="_blank" style="color:#4f46e5;text-decoration:underline;margin-right:12px;font-size:12px">${_esc(g.repo)}</a><span style="color:#9ca3af;font-size:11px">${_esc(g.desc)}</span>`).join('<br>')}
+            </div>` : ''}
+        </div>`).join('')}
+    </div>`;
+
+  return methodologySection + candidatesSection + top3Section + conclusionSection + techStackSection;
+}
+
+function _esc(s) {
+  if (s == null) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function downloadReport() {
+  const data = window.__z6data;
+  if (!data || !data.markdown) { alert('报告尚未生成'); return; }
+  const blob = new Blob([data.markdown], { type: 'text/markdown;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `pet-health-radar-report-${Date.now()}.md`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function copyFullReport(btn) {
+  const data = window.__z6data;
+  if (!data || !data.markdown) return;
+  navigator.clipboard.writeText(data.markdown).then(() => {
+    const orig = btn.textContent;
+    btn.textContent = '✅ 已复制';
+    setTimeout(() => btn.textContent = orig, 1500);
+  });
+}
+
+// Page-level view toggle (Report ↔ Pipeline)
+function switchPageView(view) {
+  currentPageView = view;
+  document.querySelectorAll('.page-tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.view === view);
+  });
+  applyPageView(view);
+}
+
+function applyPageView(view) {
+  const pipelineIds = ['zone2','zone3','zone4','zone5','pipe1','pipe2','pipe3','pipe4','pipe5'];
+  const z6 = document.getElementById('zone6');
+  if (view === 'report') {
+    pipelineIds.forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
+    if (z6 && window.__z6data) z6.style.display = '';
+  } else {
+    pipelineIds.forEach(id => { const el = document.getElementById(id); if (el) el.style.display = ''; });
+    if (z6) z6.style.display = 'none';
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
