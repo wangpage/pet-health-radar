@@ -13,10 +13,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 from sqlalchemy import func
 from sqlmodel import Session, select
 
@@ -55,10 +55,39 @@ app.add_middleware(
 # ── 请求模型 ──────────────────────────────────────────────────────────────────
 
 
+_VALID_SPECIES = {"cat", "dog", "rabbit", "bird", "small_mammal", "reptile"}
+_VALID_DEPTHS = {"fast", "standard", "deep"}
+
+
 class QueryRequest(BaseModel):
     question: str
     species: list[str] = ["cat"]
     depth: str = "standard"
+
+    @field_validator("question")
+    @classmethod
+    def question_not_empty(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("question must not be empty")
+        if len(v) > 500:
+            raise ValueError("question must be 500 characters or fewer")
+        return v
+
+    @field_validator("species")
+    @classmethod
+    def species_valid(cls, v: list[str]) -> list[str]:
+        invalid = [s for s in v if s not in _VALID_SPECIES]
+        if invalid:
+            raise ValueError(f"unknown species: {invalid}. Valid: {sorted(_VALID_SPECIES)}")
+        return v or ["cat"]
+
+    @field_validator("depth")
+    @classmethod
+    def depth_valid(cls, v: str) -> str:
+        if v not in _VALID_DEPTHS:
+            raise ValueError(f"depth must be one of {_VALID_DEPTHS}")
+        return v
 
 
 # ── 静态文件 ──────────────────────────────────────────────────────────────────
