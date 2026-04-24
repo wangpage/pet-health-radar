@@ -864,7 +864,8 @@ function renderZone3Skeleton() {
 }
 
 function _paperItemHtml(p) {
-  return `<div class="paper-item" onclick="window.open('https://pubmed.ncbi.nlm.nih.gov/?term='+encodeURIComponent('${encodeURIComponent(p.pubmedQ||p.title)}')+'&sort=date','_blank')">
+  const pubmedUrl = `https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(p.pubmedQ||p.title)}&sort=date`;
+  return `<div class="paper-item" onclick="window.open('${pubmedUrl}','_blank')">
       <div class="flex items-start justify-between gap-2 mb-1">
         <div class="text-xs font-medium text-gray-800 leading-snug">${p.title.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>
         <span class="tag tag-blue text-xs flex-shrink-0">${p.tier === 1 ? '⭐ T1' : 'T2'}</span>
