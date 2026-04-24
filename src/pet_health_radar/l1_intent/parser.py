@@ -64,23 +64,24 @@ def parse(user_input: str, _fake: Optional[QuerySchema] = None) -> QuerySchema:
     if _fake is not None:
         return _fake
 
-    if not settings.anthropic_api_key:
-        log.warning("No anthropic_api_key; falling back to rule-based parse")
+    if not settings.qwen_api_key:
+        log.warning("No qwen_api_key; falling back to rule-based parse")
         return _fallback_parse(user_input)
 
-    # 真实 LLM 调用。惰性 import 避免测试时即使没装包也能跑。
-    import anthropic
     import instructor
+    import openai
 
-    client = instructor.from_anthropic(
-        anthropic.Anthropic(api_key=settings.anthropic_api_key)
+    client = instructor.from_openai(
+        openai.OpenAI(api_key=settings.qwen_api_key, base_url=settings.qwen_base_url)
     )
-    schema = client.messages.create(
-        model="claude-opus-4-7",
+    schema = client.chat.completions.create(
+        model=settings.qwen_model,
         max_tokens=2000,
         response_model=QuerySchema,
-        system=SYSTEM_PROMPT,
-        messages=[{"role": "user", "content": user_input}],
+        messages=[
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": user_input},
+        ],
     )
     schema.raw_query = user_input
     return _enrich_mesh(schema, user_input)

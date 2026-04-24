@@ -30,26 +30,49 @@ def _iso(days_ago: int) -> str:
 def extract_health_metrics(repo: Repo) -> Repo:
     """对一个 Repo 对象补齐 90 天健康度字段。原地修改并返回。"""
     owner, name = repo.full_name.split("/", 1)
+    cutoff = _iso(90)
+
     with client("github", headers=_headers()) as c:
         # 90 天 commit 数
         commits = get_json(
             c,
             f"https://api.github.com/repos/{owner}/{name}/commits",
-            params={"since": _iso(90), "per_page": 100},
+            params={"since": cutoff, "per_page": 100},
         )
         repo.commit_count_90d = len(commits) if isinstance(commits, list) else 0
 
-        # 90 天 issue 打开/关闭
+        # 90 天 issue 关闭数
         issues_closed = get_json(
             c,
             f"https://api.github.com/repos/{owner}/{name}/issues",
-            params={"state": "closed", "since": _iso(90), "per_page": 100},
+            params={"state": "closed", "since": cutoff, "per_page": 100},
         )
         repo.closed_issues_90d = (
             sum(1 for i in issues_closed if "pull_request" not in i)
             if isinstance(issues_closed, list)
             else 0
         )
+
+        # stars_last_90d：通过 Events API 统计 WatchEvent（= starring）
+        # GitHub Events 最多返回 300 条（3 页），对小众 repo 足够
+        star_count = 0
+        for page in range(1, 4):
+            events = get_json(
+                c,
+                f"https://api.github.com/repos/{owner}/{name}/events",
+                params={"per_page": 100, "page": page},
+            )
+            if not isinstance(events, list) or not events:
+                break
+            for ev in events:
+                if ev.get("type") == "WatchEvent":
+                    ev_time = ev.get("created_at", "")
+                    if ev_time >= cutoff:
+                        star_count += 1
+            # 最后一条早于截止日，后续页无需再看
+            if events and events[-1].get("created_at", "") < cutoff:
+                break
+        repo.stars_last_90d = star_count
 
         # Releases / pretrained heuristic
         releases = get_json(
@@ -59,8 +82,11 @@ def extract_health_metrics(repo: Repo) -> Repo:
         )
         if isinstance(releases, list) and releases:
             repo.has_pretrained = any(
-                any("model" in (a.get("name") or "").lower() or "weight" in (a.get("name") or "").lower()
-                    for a in (r.get("assets") or []))
+                any(
+                    "model" in (a.get("name") or "").lower()
+                    or "weight" in (a.get("name") or "").lower()
+                    for a in (r.get("assets") or [])
+                )
                 for r in releases
             )
 

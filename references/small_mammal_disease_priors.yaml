@@ -1,0 +1,77 @@
+# 小型哺乳动物（豚鼠/仓鼠/龙猫）常见疾病先验
+# 源: Exotic Animal Medicine / BSAVA Manual of Rodents and Ferrets
+
+- name: obesity_sm
+  display: 肥胖
+  venom: Obesity
+  senior_prevalence: 0.40
+  home_monitoring_feasibility: high
+  consumer_products: [smart_scale, smart_food_bowl]
+  core_signals:
+    - weight_gain
+    - reduced_activity
+  early_detection_value_months: 1
+
+- name: dental_disease_sm
+  display: 牙齿磨损 / 口腔疾病
+  venom: Dental Disease
+  senior_prevalence: 0.35
+  home_monitoring_feasibility: medium
+  consumer_products: [smart_food_bowl, camera_vision]
+  core_signals:
+    - reduced_food_intake
+    - weight_loss
+    - behavior_change
+  early_detection_value_months: 1
+  notes: 豚鼠/龙猫牙持续生长，进食量骤降是主要信号
+
+- name: wet_tail_hamster
+  display: 仓鼠湿尾病
+  venom: Proliferative Ileitis
+  senior_prevalence: 0.15
+  home_monitoring_feasibility: medium
+  consumer_products: [cage_sensor, camera_vision]
+  core_signals:
+    - reduced_activity
+    - weight_loss
+    - behavior_change
+  early_detection_value_months: 0.1
+  notes: 仓鼠特有急症；应激是最大诱因，环境监测有预防价值
+
+- name: respiratory_sm
+  display: 呼吸道感染
+  venom: Respiratory Infection
+  senior_prevalence: 0.20
+  home_monitoring_feasibility: medium
+  consumer_products: [cage_sensor]
+  core_signals:
+    - reduced_activity
+    - behavior_change
+    - weight_loss
+  early_detection_value_months: 0.5
+
+- name: scurvy_guinea_pig
+  display: 坏血病 (豚鼠)
+  venom: Scurvy, Vitamin C Deficiency
+  senior_prevalence: 0.20
+  home_monitoring_feasibility: medium
+  consumer_products: [smart_food_bowl, camera_vision]
+  core_signals:
+    - reduced_activity
+    - gait_change
+    - weight_loss
+  early_detection_value_months: 0.5
+  notes: 豚鼠无法合成 Vit-C，进食监控可间接评估摄入量
+
+- name: tumors_hamster
+  display: 肿瘤 (仓鼠)
+  venom: Neoplasia
+  senior_prevalence: 0.30
+  home_monitoring_feasibility: low
+  consumer_products: [smart_scale, camera_vision]
+  core_signals:
+    - weight_loss
+    - behavior_change
+    - reduced_activity
+  early_detection_value_months: 1
+  notes: 叙利亚仓鼠肿瘤发生率极高；体重趋势是最可用的代理信号

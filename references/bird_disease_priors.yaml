@@ -1,0 +1,90 @@
+# 鸟类（宠物鸟）常见疾病先验 · L5 product_score 依据
+# 覆盖鹦鹉、玄凤、虎皮鹦鹉、文鸟等主要宠物鸟
+# 源: Association of Avian Veterinarians / Exotic Animal Medicine
+
+- name: avian_obesity
+  display: 鸟类肥胖 / 脂肪瘤
+  venom: Obesity, Lipoma
+  senior_prevalence: 0.30
+  home_monitoring_feasibility: high
+  consumer_products: [perch_scale]
+  core_signals:
+    - weight_gain
+    - reduced_activity
+  early_detection_value_months: 1
+  notes: 体重是鸟类最关键的健康指标；perch 内置秤可被动采集
+
+- name: psittacosis
+  display: 鹦鹉热 / 衣原体病
+  venom: Psittacosis
+  senior_prevalence: 0.15
+  home_monitoring_feasibility: medium
+  consumer_products: [cage_sensor, camera_vision]
+  core_signals:
+    - reduced_activity
+    - behavior_change
+    - weight_loss
+  early_detection_value_months: 0.5
+  notes: 人畜共患病；活动量骤减是最早可监测信号
+
+- name: feather_disease
+  display: 羽毛病 / 自残羽毛
+  venom: Psittacine Beak and Feather Disease
+  senior_prevalence: 0.20
+  home_monitoring_feasibility: medium
+  consumer_products: [camera_vision]
+  core_signals:
+    - behavior_change
+    - reduced_activity
+  early_detection_value_months: 1
+  notes: 摄像头可识别异常梳羽/自残行为
+
+- name: respiratory_disease_avian
+  display: 呼吸道疾病 / 气囊炎
+  venom: Air Sacculitis
+  senior_prevalence: 0.20
+  home_monitoring_feasibility: medium
+  consumer_products: [cage_sensor]
+  core_signals:
+    - behavior_change
+    - weight_loss
+    - reduced_activity
+  early_detection_value_months: 0.5
+  notes: 空气质量/温湿度监测可降低发病风险
+
+- name: heavy_metal_toxicosis
+  display: 重金属中毒
+  venom: Heavy Metal Toxicosis
+  senior_prevalence: null
+  home_monitoring_feasibility: low
+  consumer_products: []
+  core_signals:
+    - behavior_change
+    - gait_change
+  early_detection_value_months: null
+  notes: 急性起病，环境传感器可监测但无法预测
+
+- name: egg_binding
+  display: 难产 / 卵阻塞
+  venom: Dystocia, Egg Binding
+  senior_prevalence: 0.10
+  home_monitoring_feasibility: medium
+  consumer_products: [perch_scale, camera_vision]
+  core_signals:
+    - reduced_activity
+    - behavior_change
+    - weight_gain
+  early_detection_value_months: 0.1
+  notes: 仅影响雌鸟；体重骤增 + 行为异常是信号
+
+- name: proventricular_dilation
+  display: 腺胃扩张病 (PDD)
+  venom: Proventricular Dilatation Disease
+  senior_prevalence: 0.10
+  home_monitoring_feasibility: medium
+  consumer_products: [perch_scale, smart_food_bowl]
+  core_signals:
+    - weight_loss
+    - reduced_food_intake
+    - behavior_change
+  early_detection_value_months: 2

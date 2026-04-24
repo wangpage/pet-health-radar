@@ -1,0 +1,87 @@
+# 兔常见疾病先验 · L5 product_score 依据
+# 源: House Rabbit Society / Exotic Animal Medicine (Quesenberry & Carpenter)
+
+- name: gi_stasis
+  display: 胃肠道停滞 (GI Stasis)
+  venom: Gastrointestinal Stasis
+  senior_prevalence: 0.30
+  home_monitoring_feasibility: high
+  consumer_products: [smart_food_bowl, cage_sensor]
+  core_signals:
+    - reduced_activity
+    - reduced_food_intake
+    - weight_loss
+  early_detection_value_months: 0.25
+  notes: 最常见急症，24h 不进食即危及生命；活动量骤降是最早信号
+
+- name: dental_disease
+  display: 牙齿错位 / 口腔疾病
+  venom: Malocclusion
+  senior_prevalence: 0.40
+  home_monitoring_feasibility: medium
+  consumer_products: [smart_food_bowl, camera_vision]
+  core_signals:
+    - reduced_food_intake
+    - weight_loss
+    - behavior_change
+  early_detection_value_months: 1
+  notes: 兔牙持续生长，错位常见；进食量下降是最直接信号
+
+- name: obesity
+  display: 肥胖
+  venom: Obesity
+  senior_prevalence: 0.35
+  home_monitoring_feasibility: high
+  consumer_products: [smart_scale, smart_food_bowl]
+  core_signals:
+    - weight_gain
+    - reduced_activity
+  early_detection_value_months: 2
+
+- name: urinary_tract_disease
+  display: 泌尿道疾病 / 尿石症
+  venom: Urolithiasis
+  senior_prevalence: 0.10
+  home_monitoring_feasibility: medium
+  consumer_products: [cage_sensor]
+  core_signals:
+    - litterbox_frequency_change
+    - reduced_activity
+    - weight_loss
+  early_detection_value_months: 2
+
+- name: respiratory_disease
+  display: 呼吸道疾病 (Snuffles)
+  venom: Pasteurellosis
+  senior_prevalence: 0.20
+  home_monitoring_feasibility: medium
+  consumer_products: [cage_sensor, camera_vision]
+  core_signals:
+    - behavior_change
+    - reduced_activity
+    - reduced_food_intake
+  early_detection_value_months: 1
+
+- name: encephalitozoonosis
+  display: 脑炎微孢子虫病 (E. cuniculi)
+  venom: Encephalitozoonosis
+  senior_prevalence: 0.50
+  home_monitoring_feasibility: low
+  consumer_products: []
+  core_signals:
+    - gait_change
+    - behavior_change
+  early_detection_value_months: null
+  notes: 极高感染率，神经症状出现前难以监测
+
+- name: myxomatosis
+  display: 黏液瘤病
+  venom: Myxomatosis
+  senior_prevalence: null
+  home_monitoring_feasibility: low
+  consumer_products: [camera_vision]
+  core_signals:
+    - behavior_change
+    - reduced_activity
+  early_detection_value_months: 0.5
+  notes: 疫区高风险，皮肤病变是主要可见信号

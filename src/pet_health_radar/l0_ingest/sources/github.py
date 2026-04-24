@@ -76,13 +76,19 @@ def search(query: str, limit: int = 100) -> list[dict[str, Any]]:
 
 
 def ingest() -> int:
-    """按主题关键词搜索猫/兽医相关仓库。"""
-    # ARCHITECTURE.md §2 L3 keyword 搜索策略
+    """按主题关键词搜索宠物/兽医相关仓库（全物种）。"""
     pushed_since = (datetime.now(timezone.utc) - timedelta(days=730)).strftime("%Y-%m-%d")
     queries = [
-        f"feline OR cat-health OR veterinary language:python stars:>30 pushed:>{pushed_since}",
-        f"animal-behavior OR pet-monitoring stars:>30 pushed:>{pushed_since}",
-        f"pytorch OR tensorflow feline stars:>10 pushed:>{pushed_since}",
+        # 通用宠物健康
+        f"pet-health OR pet-monitoring OR companion-animal language:python stars:>20 pushed:>{pushed_since}",
+        f"veterinary OR animal-health language:python stars:>30 pushed:>{pushed_since}",
+        # 猫/犬
+        f"feline OR cat-health OR canine OR dog-health stars:>20 pushed:>{pushed_since}",
+        # 小型/异域宠物
+        f"rabbit-health OR avian OR bird-health OR exotic-pet stars:>10 pushed:>{pushed_since}",
+        # AI/ML 方向
+        f"animal-behavior OR pet-ai OR wildlife-monitoring stars:>30 pushed:>{pushed_since}",
+        f"pytorch OR tensorflow veterinary OR pet language:python stars:>10 pushed:>{pushed_since}",
     ]
     count = 0
     with Session(engine()) as sess:

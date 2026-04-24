@@ -10,7 +10,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-Species = Literal["cat", "dog", "rabbit", "bird", "reptile", "universal"]
+Species = Literal["cat", "dog", "rabbit", "bird", "small_mammal", "reptile", "universal"]
 FormFactor = Literal["wearable", "ambient", "litterbox", "bowl", "implant", "collar"]
 SensingMode = Literal["vision", "imu", "ppg", "optical", "weight", "temperature", "audio"]
 

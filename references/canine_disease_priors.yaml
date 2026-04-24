@@ -1,0 +1,101 @@
+# 犬常见疾病先验 · L5 product_score 的 sensing_maturity / clinical_value 依据
+# 源: WSAVA / Banfield Pet Hospital State of Pet Health Reports
+# 参考 feline_disease_priors.yaml 结构，字段语义相同
+
+- name: obesity
+  display: 肥胖
+  venom: Obesity
+  senior_prevalence: 0.40
+  home_monitoring_feasibility: high
+  consumer_products: [smart_food_bowl, smart_scale]
+  core_signals:
+    - weight_gain
+    - reduced_activity
+  early_detection_value_months: 3
+  notes: 犬肥胖率近年持续上升，是最高发的慢性问题
+
+- name: osteoarthritis
+  display: 骨关节炎
+  venom: Osteoarthritis
+  senior_prevalence: 0.25
+  home_monitoring_feasibility: medium
+  consumer_products: [smart_collar_imu, camera_vision]
+  core_signals:
+    - gait_change
+    - reduced_activity
+    - reduced_jumping
+  early_detection_value_months: 6
+  notes: 大型犬尤为突出；步态分析是最早客观指标
+
+- name: diabetes_mellitus
+  display: 糖尿病
+  venom: Diabetes mellitus
+  senior_prevalence: 0.012
+  home_monitoring_feasibility: medium
+  consumer_products: [smart_water_bowl, smart_food_bowl]
+  core_signals:
+    - polydipsia
+    - polyuria
+    - weight_loss
+  early_detection_value_months: 3
+
+- name: dental_disease
+  display: 口腔疾病
+  venom: Dental disease
+  senior_prevalence: 0.70
+  home_monitoring_feasibility: low
+  consumer_products: []
+  core_signals:
+    - behavior_change
+  early_detection_value_months: null
+  notes: 患病率极高但家用监测难度大，主要靠年度检查
+
+- name: hypothyroidism
+  display: 甲状腺功能减退
+  venom: Hypothyroidism
+  senior_prevalence: 0.20
+  home_monitoring_feasibility: medium
+  consumer_products: [smart_food_bowl, smart_scale]
+  core_signals:
+    - weight_gain
+    - reduced_activity
+    - behavior_change
+  early_detection_value_months: 6
+  notes: 犬特有（猫以甲亢为主）；体重/活动度是主要代理信号
+
+- name: dilated_cardiomyopathy
+  display: 扩张型心肌病 (DCM)
+  venom: Dilated cardiomyopathy
+  senior_prevalence: 0.07
+  home_monitoring_feasibility: low
+  consumer_products: []
+  core_signals:
+    - reduced_activity
+    - behavior_change
+  early_detection_value_months: 12
+  notes: 大型/巨型犬高发；心音/呼吸频率监测需要高精度传感器
+
+- name: skin_disease
+  display: 皮肤过敏 / 皮炎
+  venom: Atopic dermatitis
+  senior_prevalence: 0.10
+  home_monitoring_feasibility: medium
+  consumer_products: [camera_vision]
+  core_signals:
+    - behavior_change
+    - reduced_activity
+  early_detection_value_months: 3
+  notes: 瘙痒行为（梳毛、摩擦）可被行为摄像头识别
+
+- name: chronic_kidney_disease
+  display: 慢性肾病 (CKD)
+  venom: Chronic kidney disease
+  senior_prevalence: 0.08
+  home_monitoring_feasibility: medium
+  consumer_products: [smart_water_bowl]
+  core_signals:
+    - polydipsia
+    - polyuria
+    - weight_loss
+  early_detection_value_months: 6
+  notes: 犬 CKD 患病率低于猫但仍有显著临床价值

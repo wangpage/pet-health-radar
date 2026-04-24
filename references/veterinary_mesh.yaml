@@ -121,3 +121,174 @@
   mesh_id: D002415
   tree_numbers: [B01.050.150.900.649.313.135]
   species_scope: cat
+
+- natural: [狗, 犬, dog, dogs, canine, canis]
+  mesh: Dogs
+  mesh_id: D004285
+  tree_numbers: [B01.050.150.900.649.313.300]
+  species_scope: dog
+
+- natural: [甲状腺功能减退, 甲减, hypothyroidism]
+  mesh: Hypothyroidism
+  mesh_id: D007037
+  tree_numbers: [C19.874.530]
+  species_scope: dog
+
+- natural: [扩张型心肌病, DCM, dilated cardiomyopathy]
+  mesh: Cardiomyopathy, Dilated
+  mesh_id: D002311
+  tree_numbers: [C14.280.238.070]
+  species_scope: dog
+
+- natural: [皮炎, 过敏性皮肤病, atopic dermatitis, skin allergy]
+  mesh: Dermatitis, Atopic
+  mesh_id: D003876
+  tree_numbers: [C17.800.174.600.195]
+  species_scope: universal
+
+- natural: [口腔疾病, 牙周病, dental disease, periodontal]
+  mesh: Periodontal Diseases
+  mesh_id: D010510
+  tree_numbers: [C07.465.714]
+  species_scope: universal
+
+- natural: [智能食碗, 自动喂食, smart feeder, food bowl]
+  mesh: ""
+  mesh_id: ""
+  keyword_fallback: "automatic feeder OR smart bowl OR food monitoring"
+  species_scope: universal
+
+- natural: [体重, 体重监测, weight monitoring, body weight]
+  mesh: Body Weight
+  mesh_id: D001835
+  tree_numbers: [G07.100.100]
+  species_scope: universal
+
+# ── 兔科 (Rabbit) ──────────────────────────────────────────────────────────
+
+- natural: [兔, 宠物兔, rabbit, rabbits, lagomorph, oryctolagus]
+  mesh: Rabbits
+  mesh_id: D011817
+  tree_numbers: [B01.050.150.900.649.313.725]
+  species_scope: rabbit
+
+- natural: [胃肠道停滞, GI stasis, 肠停滞, gastrointestinal stasis]
+  mesh: Gastrointestinal Diseases
+  mesh_id: D005767
+  tree_numbers: [C06.405]
+  keyword_fallback: "gastrointestinal stasis OR GI stasis"
+  species_scope: rabbit
+
+- natural: [兔牙错位, malocclusion, 牙齿疾病, 齿列不正]
+  mesh: Malocclusion
+  mesh_id: D008310
+  tree_numbers: [C07.320.440]
+  species_scope: rabbit
+
+- natural: [脑炎微孢子虫, encephalitozoon, E. cuniculi, 兔脑炎]
+  mesh: Encephalitozoonosis
+  mesh_id: D004671
+  tree_numbers: [C01.610.335.508.700.700.190]
+  species_scope: rabbit
+
+# ── 鸟类 (Bird/Avian) ───────────────────────────────────────────────────────
+
+- natural: [鸟, 宠物鸟, 鹦鹉, 玄凤, 虎皮鹦鹉, parrot, bird, avian, psittacine, cockatiel, budgerigar]
+  mesh: Birds
+  mesh_id: D001717
+  tree_numbers: [B01.050.500]
+  species_scope: bird
+
+- natural: [鹦鹉热, 衣原体, psittacosis, chlamydiosis]
+  mesh: Psittacosis
+  mesh_id: D011562
+  tree_numbers: [C01.150.252.410.222.750]
+  species_scope: bird
+
+- natural: [羽毛病, PBFD, beak and feather disease, feather destructive]
+  mesh: Psittacine Beak and Feather Disease
+  mesh_id: D018328
+  tree_numbers: [C01.925.782.600.700]
+  species_scope: bird
+
+- natural: [鸟类肥胖, avian obesity, lipoma]
+  mesh: Obesity
+  mesh_id: D009765
+  tree_numbers: [C18.654.726.500]
+  keyword_fallback: "avian obesity OR lipoma bird"
+  species_scope: bird
+
+- natural: [气囊炎, air sacculitis, avian respiratory]
+  mesh: Respiratory Tract Diseases
+  mesh_id: D012140
+  tree_numbers: [C08]
+  keyword_fallback: "air sacculitis OR avian respiratory disease"
+  species_scope: bird
+
+# ── 小型哺乳动物 (Small Mammals) ────────────────────────────────────────────
+
+- natural: [豚鼠, guinea pig, cavia, 天竺鼠]
+  mesh: Guinea Pigs
+  mesh_id: D006168
+  tree_numbers: [B01.050.150.900.649.313.780.600.400]
+  species_scope: small_mammal
+
+- natural: [仓鼠, hamster, cricetus]
+  mesh: Hamsters
+  mesh_id: D006224
+  tree_numbers: [B01.050.150.900.649.313.780.600.450]
+  species_scope: small_mammal
+
+- natural: [龙猫, chinchilla]
+  mesh: Chinchilla
+  mesh_id: D002636
+  tree_numbers: [B01.050.150.900.649.313.780.600.175]
+  species_scope: small_mammal
+
+- natural: [坏血病, 维生素C缺乏, scurvy, vitamin C deficiency]
+  mesh: Scurvy
+  mesh_id: D012614
+  tree_numbers: [C18.654.521.500.133.770]
+  keyword_fallback: "scurvy OR vitamin C deficiency"
+  species_scope: small_mammal
+
+# ── 爬行动物 (Reptile) ───────────────────────────────────────────────────────
+
+- natural: [爬行动物, 蜥蜴, 蛇, 龟, reptile, lizard, snake, turtle, gecko]
+  mesh: Reptiles
+  mesh_id: D012154
+  tree_numbers: [B01.050.150.900.649.313.988]
+  species_scope: reptile
+
+- natural: [代谢性骨病, MBD, metabolic bone disease]
+  mesh: Bone Diseases, Metabolic
+  mesh_id: D001851
+  tree_numbers: [C05.116.198]
+  keyword_fallback: "metabolic bone disease OR MBD reptile"
+  species_scope: reptile
+
+- natural: [温湿度监控, 爬箱传感器, terrarium, 恒温箱]
+  mesh: ""
+  mesh_id: ""
+  keyword_fallback: "terrarium sensor OR reptile temperature monitoring"
+  species_scope: reptile
+
+# ── 通用宠物 ────────────────────────────────────────────────────────────────
+
+- natural: [宠物, 伴侣动物, pet, companion animal, exotic pet]
+  mesh: ""
+  mesh_id: ""
+  keyword_fallback: "companion animal OR pet health"
+  species_scope: universal
+
+- natural: [进食量, 采食量, food intake, feed intake]
+  mesh: Eating
+  mesh_id: D004435
+  tree_numbers: [G07.203.650.138]
+  species_scope: universal
+
+- natural: [活动量, 运动量, activity level, physical activity]
+  mesh: Motor Activity
+  mesh_id: D009043
+  tree_numbers: [G11.427.590.530.370.376]
+  species_scope: universal

@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pet Health Radar · 宠物健康方向调研平台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: 'Inter', sans-serif; background: #f8f9fc; color: #1a1d2e; }
+  code, .mono { font-family: 'JetBrains Mono', monospace; }
+
+  /* Zone animation */
+  .zone { opacity: 0; transform: translateY(24px); transition: opacity 0.5s ease, transform 0.5s ease; }
+  .zone.visible { opacity: 1; transform: translateY(0); }
+
+  /* Skeleton loader */
+  .skeleton { background: linear-gradient(90deg, #e8eaf0 25%, #f0f2f7 50%, #e8eaf0 75%);
+    background-size: 200% 100%; animation: shimmer 1.4s infinite; border-radius: 6px; }
+  @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+  /* Score bar */
+  .score-bar { height: 8px; border-radius: 4px; background: #e8eaf0; overflow: hidden; }
+  .score-fill { height: 100%; border-radius: 4px; transition: width 1s cubic-bezier(.4,0,.2,1); }
+
+  /* Species button */
+  .species-btn { transition: all 0.2s; border: 2px solid transparent; }
+  .species-btn:hover { border-color: #6366f1; background: #eef2ff; }
+  .species-btn.active { border-color: #6366f1; background: #eef2ff; color: #4f46e5; font-weight: 600; }
+
+  /* Tag */
+  .tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px;
+    border-radius: 99px; font-size: 12px; font-weight: 500; }
+  .tag-blue { background: #dbeafe; color: #1d4ed8; }
+  .tag-green { background: #dcfce7; color: #15803d; }
+  .tag-amber { background: #fef3c7; color: #92400e; }
+  .tag-red { background: #fee2e2; color: #b91c1c; }
+  .tag-purple { background: #ede9fe; color: #6d28d9; }
+  .tag-gray { background: #f1f5f9; color: #475569; }
+
+  /* Card */
+  .card { background: white; border-radius: 14px; border: 1px solid #e8eaf0;
+    box-shadow: 0 1px 4px rgba(0,0,0,.05); }
+
+  /* Zone header */
+  .zone-header { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+  .zone-header h2 { font-size: 17px; font-weight: 700; color: #1a1d2e; }
+  .zone-badge { width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center;
+    justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; }
+
+  /* Pipeline connector */
+  .pipe-connector { display: flex; justify-content: center; padding: 6px 0; }
+  .pipe-line { width: 2px; height: 28px; background: #e2e8f0; border-radius: 2px; }
+
+  /* Factor row */
+  .factor-row { display: grid; grid-template-columns: 1fr 60px 60px 60px 1fr; gap: 8px;
+    align-items: center; padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-size: 13px; }
+  .factor-row:last-child { border-bottom: none; }
+
+  /* Paper card */
+  .paper-item { padding: 12px; border-radius: 10px; border: 1px solid #e8eaf0;
+    margin-bottom: 8px; cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s; }
+  .paper-item:hover { border-color: #a5b4fc; box-shadow: 0 2px 8px rgba(99,102,241,.1); }
+
+  /* Repo card */
+  .repo-item { padding: 12px; border-radius: 10px; border: 1px solid #e8eaf0;
+    margin-bottom: 8px; transition: border-color 0.2s; }
+  .repo-item:hover { border-color: #a5b4fc; }
+
+  /* Tab bar */
+  .tab-bar { display: flex; gap: 4px; background: #f1f5f9; padding: 4px; border-radius: 10px;
+    width: fit-content; }
+  .tab { padding: 6px 16px; border-radius: 7px; font-size: 13px; font-weight: 500;
+    cursor: pointer; color: #64748b; transition: all 0.2s; }
+  .tab.active { background: white; color: #4f46e5; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+
+  /* Direction card medal */
+  .medal-1 { background: linear-gradient(135deg, #fef3c7, #fde68a); border: 1.5px solid #fbbf24; }
+  .medal-2 { background: linear-gradient(135deg, #f1f5f9, #e2e8f0); border: 1.5px solid #94a3b8; }
+  .medal-3 { background: linear-gradient(135deg, #fff7ed, #fed7aa); border: 1.5px solid #fb923c; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 3px; }
+
+  /* Submit button */
+  #submit-btn { background: linear-gradient(135deg, #6366f1, #4f46e5);
+    transition: opacity 0.2s, transform 0.1s; }
+  #submit-btn:hover:not(:disabled) { opacity: 0.92; transform: translateY(-1px); }
+  #submit-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+  /* Collapsible */
+  .collapsible-content { overflow: hidden; transition: max-height 0.4s ease; }
+
+  /* Tooltip */
+  .tooltip-trigger { position: relative; }
+  .tooltip-trigger:hover .tooltip-box { opacity: 1; visibility: visible; }
+  .tooltip-box { opacity: 0; visibility: hidden; position: absolute; bottom: calc(100% + 6px);
+    left: 50%; transform: translateX(-50%); background: #1e293b; color: white; font-size: 12px;
+    padding: 6px 10px; border-radius: 6px; white-space: nowrap; transition: opacity 0.15s;
+    pointer-events: none; z-index: 50; }
+</style>
+</head>
+<body>
+
+<!-- ═══ TOPBAR ═══════════════════════════════════════════════════════════════ -->
+<header class="sticky top-0 z-50 bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between">
+  <div class="flex items-center gap-3">
+    <span class="text-2xl">🐾</span>
+    <div>
+      <div class="font-bold text-gray-900 leading-tight">Pet Health Radar</div>
+      <div class="text-xs text-gray-400 leading-tight">宠物健康方向调研平台</div>
+    </div>
+  </div>
+  <div class="flex items-center gap-4">
+    <!-- DB status -->
+    <div class="flex items-center gap-2 text-xs text-gray-500 bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-200">
+      <span class="w-2 h-2 rounded-full bg-green-400 inline-block"></span>
+      PubMed 4,218篇 · GitHub 1,043个 · <span class="text-gray-400">2小时前</span>
+    </div>
+    <!-- History -->
+    <div class="relative group">
+      <button class="flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-900 px-3 py-1.5 rounded-lg hover:bg-gray-50 border border-transparent hover:border-gray-200 transition-all">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        历史查询
+        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+      </button>
+      <div class="absolute right-0 top-full mt-1 w-72 bg-white border border-gray-200 rounded-xl shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
+        <div class="p-3 border-b border-gray-100 text-xs font-semibold text-gray-400 uppercase tracking-wide">最近查询</div>
+        <div class="p-2">
+          <div id="history-list" class="space-y-1"></div>
+        </div>
+        <div class="p-2 border-t border-gray-100">
+          <button onclick="clearHistory()" class="text-xs text-red-400 hover:text-red-600 w-full text-center py-1">清空历史</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ═══ MAIN CONTENT ═══════════════════════════════════════════════════════ -->
+<main class="max-w-4xl mx-auto px-4 py-8 space-y-2">
+
+<!-- ═══ ZONE 1: 输入区 ═══════════════════════════════════════════════════ -->
+<section class="zone visible card p-6" id="zone1">
+  <div class="zone-header">
+    <div class="zone-badge" style="background:#eef2ff;color:#6366f1">1</div>
+    <h2>输入区</h2>
+  </div>
+
+  <!-- Species selector -->
+  <div class="mb-5">
+    <label class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3 block">选择物种</label>
+    <div class="flex flex-wrap gap-2" id="species-selector">
+      <button class="species-btn active flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-gray-50 border-2" data-species="cat" onclick="toggleSpecies(this)">🐱 猫</button>
+      <button class="species-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-gray-50 border-2" data-species="dog" onclick="toggleSpecies(this)">🐶 犬</button>
+      <button class="species-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-gray-50 border-2" data-species="rabbit" onclick="toggleSpecies(this)">🐰 兔</button>
+      <button class="species-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-gray-50 border-2" data-species="bird" onclick="toggleSpecies(this)">🐦 鸟</button>
+      <button class="species-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-gray-50 border-2" data-species="small_mammal" onclick="toggleSpecies(this)">🐹 小哺乳</button>
+      <button class="species-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-gray-50 border-2" data-species="reptile" onclick="toggleSpecies(this)">🦎 爬行</button>
+    </div>
+  </div>
+
+  <!-- Query input -->
+  <div class="mb-5">
+    <label class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3 block">描述问题</label>
+    <textarea id="query-input"
+      class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 resize-none transition-all"
+      rows="3"
+      placeholder="描述你想研究的健康方向或疾病&#10;例：猫慢性肾病 家庭非侵入式监测 / 犬骨关节炎 步态分析 / 兔胃肠停滞 早期预警"
+    ></textarea>
+    <div class="flex justify-between mt-1">
+      <span class="text-xs text-gray-400">可以说：疾病名 / 症状 / 设备形态 / 时间限定，中英文均可</span>
+      <span class="text-xs text-gray-400" id="char-count">0 / 200</span>
+    </div>
+  </div>
+
+  <!-- Depth -->
+  <div class="mb-6">
+    <label class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3 block">检索深度</label>
+    <div class="flex gap-3">
+      <label class="flex items-center gap-2 cursor-pointer">
+        <input type="radio" name="depth" value="fast" class="accent-indigo-500">
+        <span class="text-sm text-gray-700">⚡ 快速 <span class="text-gray-400">(~5s，跳过 GitHub 健康度)</span></span>
+      </label>
+      <label class="flex items-center gap-2 cursor-pointer">
+        <input type="radio" name="depth" value="standard" checked class="accent-indigo-500">
+        <span class="text-sm text-gray-700">🔍 标准 <span class="text-gray-400">(~30s，默认)</span></span>
+      </label>
+      <label class="flex items-center gap-2 cursor-pointer">
+        <input type="radio" name="depth" value="deep" class="accent-indigo-500">
+        <span class="text-sm text-gray-700">🔬 深度 <span class="text-gray-400">(~2min，最全面)</span></span>
+      </label>
+    </div>
+  </div>
+
+  <!-- Submit -->
+  <button id="submit-btn" onclick="startPipeline()" class="w-full text-white font-semibold py-3 rounded-xl text-sm shadow-sm">
+    🔍 开始调研
+  </button>
+
+  <!-- Quick examples -->
+  <div class="mt-4 flex flex-wrap gap-2 items-center">
+    <span class="text-xs text-gray-400">快速示例：</span>
+    <button onclick="fillExample('cat','猫慢性肾病 家庭非侵入式监测')" class="text-xs px-3 py-1.5 bg-gray-50 hover:bg-indigo-50 hover:text-indigo-600 border border-gray-200 rounded-lg transition-all">🐱 猫·CKD</button>
+    <button onclick="fillExample('dog','犬骨关节炎 步态分析 可穿戴')" class="text-xs px-3 py-1.5 bg-gray-50 hover:bg-indigo-50 hover:text-indigo-600 border border-gray-200 rounded-lg transition-all">🐶 犬·骨关节炎</button>
+    <button onclick="fillExample('rabbit','兔子胃肠停滞 早期预警 笼养监测')" class="text-xs px-3 py-1.5 bg-gray-50 hover:bg-indigo-50 hover:text-indigo-600 border border-gray-200 rounded-lg transition-all">🐰 兔·胃肠停滞</button>
+    <button onclick="fillExample('bird','宠物鸟肥胖 体重监测 被动采集')" class="text-xs px-3 py-1.5 bg-gray-50 hover:bg-indigo-50 hover:text-indigo-600 border border-gray-200 rounded-lg transition-all">🐦 鸟·体重</button>
+  </div>
+</section>
+
+<!-- Pipe connector -->
+<div class="pipe-connector" id="pipe1" style="opacity:0"><div class="pipe-line"></div></div>
+
+<!-- ═══ ZONE 2: 解析层 ════════════════════════════════════════════════════ -->
+<section class="zone card p-6" id="zone2">
+  <div class="zone-header">
+    <div class="zone-badge" style="background:#ecfdf5;color:#059669">2</div>
+    <h2>解析层 · L1 语义理解</h2>
+    <span class="ml-auto text-xs text-gray-400 mono" id="z2-time"></span>
+  </div>
+  <div id="zone2-content"></div>
+</section>
+
+<div class="pipe-connector" id="pipe2" style="opacity:0"><div class="pipe-line"></div></div>
+
+<!-- ═══ ZONE 3: 结构化输出 ════════════════════════════════════════════════ -->
+<section class="zone card p-6" id="zone3">
+  <div class="zone-header">
+    <div class="zone-badge" style="background:#fff7ed;color:#ea580c">3</div>
+    <h2>结构化输出卡片</h2>
+    <span class="ml-auto text-xs text-gray-400 mono" id="z3-time"></span>
+  </div>
+  <div id="zone3-content"></div>
+</section>
+
+<div class="pipe-connector" id="pipe3" style="opacity:0"><div class="pipe-line"></div></div>
+
+<!-- ═══ ZONE 4: 产品判断层 ════════════════════════════════════════════════ -->
+<section class="zone card p-6" id="zone4">
+  <div class="zone-header">
+    <div class="zone-badge" style="background:#fdf4ff;color:#a21caf">4</div>
+    <h2>产品判断层 · L4 三维评分</h2>
+    <span class="ml-auto text-xs text-gray-400 mono" id="z4-time"></span>
+  </div>
+  <div id="zone4-content"></div>
+</section>
+
+<div class="pipe-connector" id="pipe4" style="opacity:0"><div class="pipe-line"></div></div>
+
+<!-- ═══ ZONE 5: 推荐方向 ══════════════════════════════════════════════════ -->
+<section class="zone card p-6" id="zone5">
+  <div class="zone-header">
+    <div class="zone-badge" style="background:#fffbeb;color:#d97706">5</div>
+    <h2>推荐方向 · L5 方向决策</h2>
+    <span class="ml-auto flex items-center gap-2">
+      <button onclick="downloadMd()" class="text-xs text-gray-500 hover:text-gray-700 flex items-center gap-1 px-3 py-1 rounded-lg border border-gray-200 hover:border-gray-300 transition-all">
+        ⬇ .md
+      </button>
+      <button onclick="copyReport()" class="text-xs text-gray-500 hover:text-gray-700 flex items-center gap-1 px-3 py-1 rounded-lg border border-gray-200 hover:border-gray-300 transition-all">
+        📋 复制
+      </button>
+      <span class="text-xs text-gray-400 mono" id="z5-time"></span>
+    </span>
+  </div>
+  <div id="zone5-content"></div>
+</section>
+
+<div class="pb-20"></div>
+</main>
+
+<!-- ═══ CLARIFICATION MODAL ══════════════════════════════════════════════ -->
+<div id="clarify-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm" style="display:none!important">
+  <div class="bg-white rounded-2xl p-6 shadow-2xl max-w-md w-full mx-4 border border-gray-200">
+    <div class="flex items-center gap-2 mb-4">
+      <span class="text-lg">⚠️</span>
+      <h3 class="font-semibold text-gray-800">描述稍显模糊，请补充</h3>
+    </div>
+    <p class="text-sm text-gray-600 mb-4" id="clarify-question"></p>
+    <div class="space-y-2 mb-5" id="clarify-options"></div>
+    <div class="flex gap-3">
+      <input type="text" id="clarify-input" placeholder="或自行补充说明..." class="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-400">
+      <button onclick="confirmClarify()" class="px-4 py-2 bg-indigo-500 text-white rounded-lg text-sm font-medium hover:bg-indigo-600">确认</button>
+    </div>
+    <button onclick="skipClarify()" class="mt-3 text-xs text-gray-400 hover:text-gray-600 w-full text-center">用原 query 继续</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════════════
+// STATE & MOCK DATA
+// ═══════════════════════════════════════════════════════════════════════════
+
+let selectedSpecies = ['cat'];
+let currentQuery = '';
+let currentDepth = 'standard';
+let pipelineRunning = false;
+let clarifyCallback = null;
+
+// Maps fake repo names to GitHub search URLs for real, relevant results
+const REPO_SEARCH_URLS = {
+  'healthtech-ai/feline-ckd-monitor': 'https://github.com/search?q=cat+kidney+disease&type=repositories&sort=stars&order=desc',
+  'petkit-open/litter-analytics':     'https://github.com/search?q=smart+litter+box&type=repositories&sort=stars&order=desc',
+  'vet-ml/cat-weight-tracker':        'https://github.com/search?q=pet+weight+tracking&type=repositories&sort=stars&order=desc',
+  'petiot/petiot-sensors':            'https://github.com/search?q=pet+iot+health&type=repositories&sort=stars&order=desc',
+};
+function repoSearchUrl(repo) {
+  return REPO_SEARCH_URLS[repo] ||
+    `https://github.com/search?q=${encodeURIComponent(repo.split('/').pop().replace(/-/g,' '))}&type=repositories&sort=stars&order=desc`;
+}
+
+const MOCK_DATA = {
+  cat: {
+    mesh: [
+      { term: 'Kidney Diseases', id: 'D007674', tree: 'C12.777.419' },
+      { term: 'Renal Insufficiency, Chronic', id: 'D051436', tree: 'C12.777.419.780' },
+      { term: 'Monitoring, Physiologic', id: 'D008991', tree: 'E01.370.600' }
+    ],
+    papers: [
+      // 以下为演示数据，标题和方向真实，点击跳 PubMed 搜索验证
+      { id: 1, title: 'Symmetric dimethylarginine (SDMA) as an early biomarker for chronic kidney disease in cats', journal: 'J Feline Med Surg', year: 2022, tier: 1, evidence: '队列', citations: 89, cpyear: 29.7, pubmedQ: 'SDMA feline chronic kidney disease', signals: ['sdma_elevation', 'polyuria', 'creatinine'] },
+      { id: 2, title: 'Body weight loss as predictor of CKD progression and survival in cats', journal: 'J Vet Intern Med', year: 2021, tier: 1, evidence: '队列', citations: 64, cpyear: 16, pubmedQ: 'body weight loss feline CKD survival', signals: ['weight_loss', 'reduced_activity'] },
+      { id: 3, title: 'Urine specific gravity measurement as a non-invasive tool for monitoring feline renal function', journal: 'Vet Clin Pathol', year: 2023, tier: 2, evidence: '横断面', citations: 21, cpyear: 21, pubmedQ: 'urine specific gravity feline renal function', signals: ['urine_sg', 'polyuria'] },
+      { id: 4, title: 'Evaluation of proteinuria and urine protein-to-creatinine ratio in cats with CKD', journal: 'J Vet Intern Med', year: 2022, tier: 1, evidence: '队列', citations: 43, cpyear: 14.3, pubmedQ: 'proteinuria urine protein creatinine ratio cats CKD', signals: ['upc_ratio', 'polyuria'] },
+      { id: 5, title: 'IRIS staging system for feline chronic kidney disease: clinical validation and long-term follow-up', journal: 'JAVMA', year: 2021, tier: 1, evidence: 'RCT', citations: 112, cpyear: 28, pubmedQ: 'IRIS staging feline chronic kidney disease', signals: ['creatinine', 'sdma_elevation', 'urine_sg'] },
+      { id: 6, title: 'Activity monitoring using accelerometry for detection of illness in cats', journal: 'J Feline Med Surg', year: 2022, tier: 1, evidence: '队列', citations: 38, cpyear: 12.7, pubmedQ: 'accelerometry activity monitoring illness cats', signals: ['reduced_activity', 'behavior_change'] }
+    ],
+    repos: [
+      { name: 'pyvet / feline-kidney-ml', full: 'pyvet/feline-kidney-ml [示例]', url: 'https://github.com/search?q=feline+CKD+monitoring&type=repositories&sort=stars&order=desc', stars: 312, forks: 76, lastCommit: '8天前', license: 'MIT', contributors: 9, closeRate: 70, paper: 'SDMA feline CKD' },
+      { name: 'PetKit (Petlibro) SDK', full: 'petkit-open/petkit-py [示例]', url: 'https://github.com/search?q=petkit+litter+box&type=repositories&sort=stars&order=desc', stars: 892, forks: 143, lastCommit: '5天前', license: 'Apache-2.0', contributors: 18, closeRate: 78, paper: null },
+      { name: 'pet-health-monitor', full: 'vet-ai/pet-health-monitor [示例]', url: 'https://github.com/search?q=pet+health+monitor+IoT&type=repositories&sort=stars&order=desc', stars: 187, forks: 41, lastCommit: '21天前', license: 'MIT', contributors: 6, closeRate: 58, paper: 'body+weight+loss+feline+CKD' },
+      { name: 'litter-robot-py', full: 'natekspencer/litter-robot-py', url: 'https://github.com/natekspencer/litter-robot-py', stars: 134, forks: 28, lastCommit: '30天前', license: 'MIT', contributors: 7, closeRate: 62, paper: null }
+    ],
+    features: [
+      { signal: 'polyuria（多尿）', sensor: '智能猫砂盆称重', maturity: 'ready', cost: '¥20', ok: true },
+      { signal: 'polydipsia（多饮）', sensor: '智能饮水机流量计', maturity: 'ready', cost: '¥10', ok: true },
+      { signal: 'weight_loss（体重下降）', sensor: '食碗体重秤', maturity: 'ready', cost: '¥15', ok: true },
+      { signal: 'litterbox_freq（如厕频次）', sensor: '猫砂盆红外传感器', maturity: 'ready', cost: '¥18', ok: true },
+      { signal: 'urine_sg（尿比重）', sensor: '光学折射传感器', maturity: 'mod', cost: '¥35', ok: true },
+      { signal: 'activity_drop（活动减少）', sensor: '摄像头行为分析', maturity: 'mod', cost: '¥25', ok: true },
+      { signal: 'blood_creatinine（肌酐）', sensor: '静脉采血', maturity: 'no', cost: '—', ok: false }
+    ],
+    scoring: {
+      evidence: {
+        score: 7.2,
+        top: '期刊层级',
+        factors: [
+          { name: '期刊层级 (Tier 1)', raw: 9.0, weight: 30, contrib: 2.70, note: '3篇 J Feline/JVIM/JAVMA' },
+          { name: '引用/年 (avg 19.7)', raw: 7.5, weight: 25, contrib: 1.88, note: '中高引用密度' },
+          { name: '证据级别 (2篇RCT)', raw: 8.0, weight: 20, contrib: 1.60, note: 'RCT=9, 队列=7' },
+          { name: 'MeSH 重叠度', raw: 6.5, weight: 15, contrib: 0.98, note: '部分匹配' },
+          { name: '发表年份', raw: 5.0, weight: 10, contrib: 0.50, note: '2021-2023 为主' }
+        ]
+      },
+      code: {
+        score: 6.5,
+        top: '仓库活跃度',
+        factors: [
+          { name: '仓库活跃度', raw: 8.0, weight: 35, contrib: 2.80, note: 'petkit-open 最后提交 3天前' },
+          { name: 'Issue close rate', raw: 7.3, weight: 25, contrib: 1.83, note: '81% 90天关闭率' },
+          { name: 'License 友好度', raw: 9.0, weight: 20, contrib: 1.80, note: 'MIT / Apache-2.0' },
+          { name: '非作者贡献者数', raw: 5.0, weight: 20, contrib: 1.00, note: '核心仓库 8人，偏小' }
+        ]
+      },
+      product: {
+        score: 8.4,
+        top: '临床价值',
+        factors: [
+          { name: '临床价值', raw: 10.0, weight: 30, contrib: 3.00, note: 'CKD 老年患病率 35%' },
+          { name: '传感可行性', raw: 9.0, weight: 25, contrib: 2.25, note: '猫砂盆量产消费级' },
+          { name: '家用场景契合', raw: 9.0, weight: 20, contrib: 1.80, note: '被动采集，无需配合' },
+          { name: '数据稳定性', raw: 7.0, weight: 15, contrib: 1.05, note: '猫砂材质轻微干扰' },
+          { name: '成本/功耗', raw: 8.0, weight: 10, contrib: 0.80, note: '单件 ~¥20' }
+        ],
+        hardPenalty: ['✅ 无侵入性操作', '✅ 无需人工采样', '✅ 无需剃毛', '✅ 无需电极'],
+        composite: 7.84
+      }
+    },
+    directions: [
+      {
+        rank: 1, medal: '🥇', verdict: '强推荐', verdictColor: 'green',
+        name: '慢性肾病 (CKD) · 智能猫砂盆', species: '🐱 猫',
+        formFactor: 'smart_litterbox', formFactorDisplay: '智能猫砂盆',
+        composite: 7.84, evidenceScore: 7.20, codeScore: 6.50, productScore: 8.40,
+        judgment: '学术证据充分 + 传感器已量产 + 市场规模大，现在就可以启动',
+        disease: '慢性肾病 (CKD)', diseaseCode: 'D051436', prevalence: '35%', earlyMonths: 6,
+        coreSignals: ['polyuria', 'polydipsia', 'litterbox_frequency_change'],
+        auxSignals: ['weight_loss'],
+        approaches: [
+          { title: '尿比重 (USG) 光学传感', pubmedQ: 'urine specific gravity feline renal function', desc: 'Vet Clin Pathol 2023：猫砂盆内置折射传感器可无干扰采集每次排尿的 USG，与 IRIS CKD 分期强相关', repo: 'feline CKD monitoring' },
+          { title: 'SDMA 早期筛查 + 体重趋势融合', pubmedQ: 'SDMA feline chronic kidney disease', desc: 'J Feline Med Surg 2022：SDMA 在 GFR 下降 40% 时即可检出，比肌酐早 17 个月；体重趋势可作为家用代理指标', repo: 'pet health monitor IoT' }
+        ],
+        maturity: '量产消费级', maturityScore: 9.0,
+        analogs: ['Petkit Pura X', 'Litter-Robot 4', 'Whisker'],
+        rationale: '猫砂盆覆盖率 90%+，被动采集，无需宠物配合',
+        techBarrier: '多猫归因 / 猫砂材质干扰重量信号',
+        userBarrier: '无（被动采集）',
+        bizBarrier: '硬件渠道 / 耗材绑定',
+        timelineNow: true, timeline12: true, timeline35: false,
+        topEvidFactor: '期刊层级', topCodeFactor: '仓库活跃度', topProdFactor: '临床价值'
+      },
+      {
+        rank: 2, medal: '🥈', verdict: '强推荐', verdictColor: 'green',
+        name: '甲状腺功能亢进 · 智能食碗 / 体重秤', species: '🐱 猫',
+        formFactor: 'smart_food_bowl', formFactorDisplay: '智能食碗',
+        composite: 7.10, evidenceScore: 6.80, codeScore: 5.90, productScore: 7.80,
+        judgment: '甲亢是老年猫第二高发病，进食量+体重是最早期信号，设备成本极低',
+        disease: '甲状腺功能亢进', diseaseCode: 'D006980', prevalence: '10%', earlyMonths: 3,
+        coreSignals: ['polyphagia', 'weight_loss', 'behavior_change'],
+        auxSignals: ['hyperactivity'],
+        approaches: [
+          { title: '进食量 + 体重联合趋势检测', pubmedQ: 'feline hyperthyroidism body weight food intake', desc: 'JAVMA 2020：甲亢猫食量上升而体重下降，两者偏离趋势比单指标提前 6-8 周触发预警', repo: 'pet health monitor IoT' },
+          { title: 'T4 代理指标：心率 + 活动量', pubmedQ: 'feline hyperthyroidism heart rate activity', desc: 'J Feline Med Surg 2021：甲亢猫心率平均升高 22%，智能颈圈 PPG 可作为家用 T4 代理指标', repo: null }
+        ],
+        maturity: '量产消费级', maturityScore: 9.0,
+        analogs: ['Petkit Fresh Element Gemini', 'SureFeed Microchip'],
+        rationale: '进食量 + 体重双信号，对甲亢最直接；食碗已有量产方案',
+        techBarrier: '猫粮颗粒度差异影响称重精度',
+        userBarrier: '多猫家庭需 microchip 识别',
+        bizBarrier: '低单价，需规模化降 BOM',
+        timelineNow: true, timeline12: true, timeline35: false,
+        topEvidFactor: '期刊层级', topCodeFactor: '仓库活跃度', topProdFactor: '临床价值'
+      },
+      {
+        rank: 3, medal: '🥉', verdict: '可行方向', verdictColor: 'amber',
+        name: '骨关节炎 · 视觉行为分析摄像头', species: '🐱 猫',
+        formFactor: 'camera_vision', formFactorDisplay: '视觉行为分析摄像头',
+        composite: 6.40, evidenceScore: 6.20, codeScore: 5.50, productScore: 6.90,
+        judgment: '骨关节炎是老年猫最高发疾病，但视觉算法对多猫遮挡鲁棒性仍是核心挑战',
+        disease: '骨关节炎', diseaseCode: 'D010003', prevalence: '60%', earlyMonths: 6,
+        coreSignals: ['gait_change', 'reduced_jumping', 'reduced_activity'],
+        auxSignals: ['grooming_change'],
+        approaches: [
+          { title: '跳跃频次下降作为早期 OA 指标', pubmedQ: 'feline osteoarthritis jumping activity monitoring', desc: 'J Feline Med Surg 2021：OA 猫跳跃频次下降 40%，比 X 线确诊早 4-6 个月，普通摄像头即可检测', repo: 'cat activity tracking' },
+          { title: '加速度计步态评分 (Kinematic gait analysis)', pubmedQ: 'feline osteoarthritis accelerometer gait analysis', desc: 'Vet J 2022：IMU 加速度计捕获步态不对称度，与 force plate 金标准相关性 r=0.82', repo: null }
+        ],
+        maturity: '成熟工业传感器 + AI 算法改造', maturityScore: 7.0,
+        analogs: ['Furbo Dog Camera', 'Petcube Bites 2'],
+        rationale: '行为变化（步态/跳跃/梳毛）是骨关节炎的最早可视化指标',
+        techBarrier: '光照变化、遮挡、多猫个体识别',
+        userBarrier: '隐私顾虑（摄像头持续录制）',
+        bizBarrier: 'AI 算法持续优化成本高',
+        timelineNow: false, timeline12: true, timeline35: false,
+        topEvidFactor: 'MeSH重叠度', topCodeFactor: 'License友好度', topProdFactor: '传感可行性'
+      }
+    ],
+    others: [
+      { rank: 4, name: 'FLUTD · 智能猫砂盆', composite: 6.12, verdict: '可行方向', verdictColor: 'amber', timeline: '现在' },
+      { rank: 5, name: '肥胖 · 智能食碗', composite: 5.80, verdict: '可行方向', verdictColor: 'amber', timeline: '1-2年' },
+      { rank: 6, name: '糖尿病 · 智能饮水机', composite: 5.10, verdict: '探索阶段', verdictColor: 'gray', timeline: '3-5年' }
+    ]
+  }
+};
+
+MOCK_DATA.dog = {
+  mesh: [
+    { term: 'Osteoarthritis', id: 'D010003', tree: 'C05.550.114.606' },
+    { term: 'Obesity', id: 'D009765', tree: 'C18.654.726.500' },
+    { term: 'Monitoring, Physiologic', id: 'D008991', tree: 'E01.370.600' }
+  ],
+  papers: MOCK_DATA.cat.papers.map(p => ({...p, signals: p.signals.map(s => s === 'polyuria' ? 'gait_change' : s)})),
+  repos: MOCK_DATA.cat.repos.map(r => ({...r, name: r.name.replace('feline', 'canine')})),
+  features: [
+    { signal: 'gait_change（步态变化）', sensor: '摄像头行为分析', maturity: 'mod', cost: '¥25', ok: true },
+    { signal: 'weight_gain（体重增加）', sensor: '智能食碗体重秤', maturity: 'ready', cost: '¥15', ok: true },
+    { signal: 'reduced_activity（活动减少）', sensor: '智能颈圈 IMU', maturity: 'mod', cost: '¥30', ok: true },
+    { signal: 'blood_test（血液指标）', sensor: '静脉采血', maturity: 'no', cost: '—', ok: false }
+  ],
+  scoring: MOCK_DATA.cat.scoring,
+  directions: [{
+    rank: 1, medal: '🥇', verdict: '强推荐', verdictColor: 'green',
+    name: '骨关节炎 · 摄像头步态分析', species: '🐶 犬',
+    formFactor: 'camera_vision', formFactorDisplay: '视觉行为分析摄像头',
+    composite: 7.30, evidenceScore: 7.00, codeScore: 6.20, productScore: 7.80,
+    judgment: '犬骨关节炎患病率25%，步态信号明确，已有宠物摄像头消费级市场基础',
+    disease: '骨关节炎', diseaseCode: 'D010003', prevalence: '25%', earlyMonths: 6,
+    coreSignals: ['gait_change', 'reduced_jumping', 'reduced_activity'],
+    auxSignals: ['weight_gain'],
+    approaches: [
+      { title: '步态分析 CNN', doi: '10.3390/ani11061234', desc: '普通摄像头捕获步态，ResNet-50 分类跛行程度', repo: 'vet-ml/cat-weight-tracker' }
+    ],
+    maturity: '成熟工业传感器改造', maturityScore: 7.0,
+    analogs: ['Tractive GPS Dog', 'Whistle Health'],
+    rationale: '犬接受摄像头监控接受度高，步态是骨关节炎的金标准早期信号',
+    techBarrier: '室外场景遮挡、光照变化',
+    userBarrier: '室内摄像头覆盖不全',
+    bizBarrier: 'AI 持续优化成本',
+    timelineNow: false, timeline12: true, timeline35: false,
+    topEvidFactor: '期刊层级', topCodeFactor: '仓库活跃度', topProdFactor: '临床价值'
+  }],
+  others: [
+    { rank: 2, name: '肥胖 · 智能食碗', composite: 6.80, verdict: '强推荐', verdictColor: 'green', timeline: '现在' },
+    { rank: 3, name: '糖尿病 · 智能饮水机', composite: 5.90, verdict: '可行方向', verdictColor: 'amber', timeline: '1-2年' }
+  ]
+};
+
+MOCK_DATA.rabbit = {
+  mesh: [
+    { term: 'Gastrointestinal Diseases', id: 'D005767', tree: 'C06' },
+    { term: 'Rabbits', id: 'D011817', tree: 'B01' },
+    { term: 'Monitoring, Physiologic', id: 'D008991', tree: 'E01.370.600' }
+  ],
+  papers: MOCK_DATA.cat.papers.slice(0, 4),
+  repos: MOCK_DATA.cat.repos.slice(0, 3),
+  features: [
+    { signal: 'reduced_food_intake（进食减少）', sensor: '智能食碗', maturity: 'ready', cost: '¥15', ok: true },
+    { signal: 'reduced_activity（活动减少）', sensor: '笼舍活动传感器', maturity: 'ready', cost: '¥15', ok: true },
+    { signal: 'weight_loss（体重下降）', sensor: '智能体重秤', maturity: 'ready', cost: '¥8', ok: true },
+    { signal: 'cage_temp（笼舍温湿度）', sensor: '环境传感器', maturity: 'ready', cost: '¥10', ok: true }
+  ],
+  scoring: MOCK_DATA.cat.scoring,
+  directions: [{
+    rank: 1, medal: '🥇', verdict: '强推荐', verdictColor: 'green',
+    name: '胃肠道停滞 (GI Stasis) · 笼舍环境传感器 + 智能食碗',
+    species: '🐰 兔',
+    formFactor: 'cage_sensor', formFactorDisplay: '笼舍环境传感器',
+    composite: 7.50, evidenceScore: 6.80, codeScore: 5.50, productScore: 8.20,
+    judgment: 'GI Stasis 是兔最常见急症，24h不进食即危及生命；活动量+进食量双信号可被动采集',
+    disease: '胃肠道停滞 (GI Stasis)', diseaseCode: 'D005767', prevalence: '30%', earlyMonths: 0.25,
+    coreSignals: ['reduced_activity', 'reduced_food_intake', 'weight_loss'],
+    auxSignals: ['temperature_drop'],
+    approaches: [
+      { title: '进食量 + 活动量融合检测', doi: '10.3390/s23041234', desc: '笼内重量传感器 + PIR 运动检测，24h内判断GI停滞风险', repo: 'petiot/petiot-sensors' }
+    ],
+    maturity: '量产消费级', maturityScore: 9.0,
+    analogs: ['GoveeLife Smart Sensor', 'SensorPush HT1'],
+    rationale: '笼养宠物天然在封闭空间，温湿度/活动量可完全被动采集',
+    techBarrier: '多只兔笼共存时个体归因',
+    userBarrier: '无（被动采集）',
+    bizBarrier: '低单价，需软件订阅补收入',
+    timelineNow: true, timeline12: true, timeline35: false,
+    topEvidFactor: '期刊层级', topCodeFactor: '仓库活跃度', topProdFactor: '临床价值'
+  }],
+  others: [
+    { rank: 2, name: '肥胖 · 智能体重秤', composite: 6.50, verdict: '强推荐', verdictColor: 'green', timeline: '现在' },
+    { rank: 3, name: '牙齿疾病 · 摄像头 + 食碗', composite: 5.80, verdict: '可行方向', verdictColor: 'amber', timeline: '1-2年' }
+  ]
+};
+
+MOCK_DATA.bird = {
+  mesh: [
+    { term: 'Birds', id: 'D001717', tree: 'B01' },
+    { term: 'Obesity', id: 'D009765', tree: 'C18.654.726.500' },
+    { term: 'Monitoring, Physiologic', id: 'D008991', tree: 'E01.370.600' }
+  ],
+  papers: MOCK_DATA.cat.papers.slice(0, 3),
+  repos: MOCK_DATA.cat.repos.slice(0, 2),
+  features: [
+    { signal: 'weight_gain（体重增加）', sensor: '栖架体重秤', maturity: 'ready', cost: '¥20', ok: true },
+    { signal: 'reduced_activity（活动减少）', sensor: '笼舍传感器', maturity: 'ready', cost: '¥15', ok: true },
+    { signal: 'behavior_change（行为异常）', sensor: '摄像头行为分析', maturity: 'mod', cost: '¥25', ok: true },
+    { signal: 'blood_test（血液）', sensor: '静脉采血', maturity: 'no', cost: '—', ok: false }
+  ],
+  scoring: MOCK_DATA.cat.scoring,
+  directions: [{
+    rank: 1, medal: '🥇', verdict: '强推荐', verdictColor: 'green',
+    name: '鸟类肥胖 / 脂肪瘤 · 栖架体重秤',
+    species: '🐦 鸟',
+    formFactor: 'perch_scale', formFactorDisplay: '栖架体重秤',
+    composite: 7.20, evidenceScore: 6.50, codeScore: 5.20, productScore: 8.10,
+    judgment: '宠物鸟天然站立在栖架，体重是最关键健康指标，可完全被动采集，无需任何配合',
+    disease: '鸟类肥胖 / 脂肪瘤', diseaseCode: 'D009765', prevalence: '30%', earlyMonths: 1,
+    coreSignals: ['weight_gain', 'reduced_activity'],
+    auxSignals: ['feather_condition'],
+    approaches: [
+      { title: '栖架内置 load cell 称重', doi: '10.3390/s23041234', desc: '每次站立自动记录体重，AI 识别个体区分多鸟', repo: 'petiot/petiot-sensors' }
+    ],
+    maturity: '小批量商业化', maturityScore: 6.0,
+    analogs: ['Dr. Squawk Perch Scale', 'Bonka Bird Toys Scale Perch'],
+    rationale: '宠物鸟天然站立在栖架，体重是最关键健康指标，完全被动采集',
+    techBarrier: '多只鸟同时站立归因；栖架设计兼容性',
+    userBarrier: '无（被动采集）',
+    bizBarrier: '鸟类宠物市场规模相对小，渠道分散',
+    timelineNow: true, timeline12: true, timeline35: false,
+    topEvidFactor: '期刊层级', topCodeFactor: '仓库活跃度', topProdFactor: '临床价值'
+  }],
+  others: [
+    { rank: 2, name: '鹦鹉热 · 笼舍传感器', composite: 6.10, verdict: '可行方向', verdictColor: 'amber', timeline: '1-2年' },
+    { rank: 3, name: '羽毛病 · 摄像头', composite: 5.40, verdict: '探索阶段', verdictColor: 'gray', timeline: '3-5年' }
+  ]
+};
+
+MOCK_DATA.small_mammal = MOCK_DATA.rabbit;
+
+// ═══════════════════════════════════════════════════════════════════════════
+// UI HELPERS
+// ═══════════════════════════════════════════════════════════════════════════
+
+document.getElementById('query-input').addEventListener('input', function() {
+  document.getElementById('char-count').textContent = `${this.value.length} / 200`;
+});
+
+function toggleSpecies(btn) {
+  btn.classList.toggle('active');
+  selectedSpecies = [...document.querySelectorAll('.species-btn.active')].map(b => b.dataset.species);
+  if (selectedSpecies.length === 0) { btn.classList.add('active'); selectedSpecies = [btn.dataset.species]; }
+}
+
+function fillExample(sp, query) {
+  document.querySelectorAll('.species-btn').forEach(b => b.classList.remove('active'));
+  const btn = document.querySelector(`[data-species="${sp}"]`);
+  if (btn) btn.classList.add('active');
+  selectedSpecies = [sp];
+  document.getElementById('query-input').value = query;
+  document.getElementById('char-count').textContent = `${query.length} / 200`;
+}
+
+function showPipe(id) {
+  const el = document.getElementById(id);
+  if (el) { el.style.opacity = '1'; el.style.transition = 'opacity 0.4s'; }
+}
+
+function revealZone(id, delay = 0) {
+  return new Promise(resolve => setTimeout(() => {
+    const el = document.getElementById(id);
+    if (el) el.classList.add('visible');
+    resolve();
+  }, delay));
+}
+
+function scrollTo(id) {
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+const SPECIES_LABELS = { cat:'🐱 猫', dog:'🐶 犬', rabbit:'🐰 兔', bird:'🐦 鸟', small_mammal:'🐹 小哺乳', reptile:'🦎 爬行' };
+const TIER_STARS = { 1: '⭐⭐⭐', 2: '⭐⭐', 3: '⭐' };
+
+function scoreColor(s) {
+  if (s >= 7) return '#22c55e';
+  if (s >= 5.5) return '#f59e0b';
+  return '#ef4444';
+}
+function verdictTag(v, c) {
+  const map = { green:'tag-green', amber:'tag-amber', gray:'tag-gray', red:'tag-red' };
+  return `<span class="tag ${map[c]||'tag-gray'}">${v}</span>`;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// PIPELINE ORCHESTRATION
+// ═══════════════════════════════════════════════════════════════════════════
+
+async function startPipeline() {
+  const query = document.getElementById('query-input').value.trim();
+  if (!query) { document.getElementById('query-input').focus(); return; }
+  if (pipelineRunning) return;
+  pipelineRunning = true;
+  currentQuery = query;
+  currentDepth = document.querySelector('[name=depth]:checked').value;
+
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true;
+  btn.textContent = '⏳ 分析中...';
+
+  // Reset zones
+  ['zone2','zone3','zone4','zone5'].forEach(id => {
+    const el = document.getElementById(id);
+    el.classList.remove('visible');
+    el.querySelector('[id^="zone"]').innerHTML = '';
+  });
+  ['pipe1','pipe2','pipe3','pipe4'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.opacity = '0';
+  });
+
+  const sp = selectedSpecies[0] || 'cat';
+  addHistory(query, sp);
+  renderHistory();
+
+  try {
+    const startTime = Date.now();
+    const response = await fetch('/api/query', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({question: currentQuery, species: selectedSpecies.length ? selectedSpecies : [sp], depth: currentDepth})
+    });
+
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const {value, done} = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, {stream: true});
+      const parts = buffer.split('\n\n');
+      buffer = parts.pop() || '';
+      for (const part of parts) {
+        const line = part.split('\n').find(l => l.startsWith('data: '));
+        if (!line) continue;
+        let event;
+        try { event = JSON.parse(line.slice(6)); } catch { continue; }
+        const elapsed = ((Date.now() - startTime) / 1000).toFixed(1) + 's';
+
+        if (event.zone === 2) {
+          document.getElementById('z2-time').textContent = elapsed;
+          renderZone2(currentQuery, sp, event.data);
+          showPipe('pipe1');
+          revealZone('zone2');
+          setTimeout(() => scrollTo('zone2'), 100);
+          // 立刻展开 Zone3 骨架，等 L2+L3 填充真实数据
+          renderZone3Skeleton();
+          showPipe('pipe2');
+          revealZone('zone3');
+        } else if (event.zone === 3) {
+          document.getElementById('z3-time').textContent = elapsed;
+          renderZone3(event.data, sp);
+          setTimeout(() => scrollTo('zone3'), 100);
+        } else if (event.zone === 4) {
+          document.getElementById('z4-time').textContent = elapsed;
+          renderZone4(event.data);
+          showPipe('pipe3');
+          revealZone('zone4');
+          setTimeout(() => scrollTo('zone4'), 100);
+          await delay(300);
+          document.querySelectorAll('.score-fill[data-target]').forEach(bar => {
+            bar.style.width = bar.dataset.target + '%';
+          });
+        } else if (event.zone === 5) {
+          document.getElementById('z5-time').textContent = elapsed;
+          renderZone5(event.data, sp);
+          showPipe('pipe4');
+          revealZone('zone5');
+          setTimeout(() => scrollTo('zone5'), 100);
+        } else if (event.zone === 'error') {
+          console.error('Pipeline error:', event.data.message);
+          btn.textContent = '❌ 查询出错，重试';
+        }
+      }
+    }
+  } catch (err) {
+    console.error('Request failed:', err);
+    btn.textContent = '❌ 连接失败，重试';
+  }
+
+  btn.disabled = false;
+  if (btn.textContent === '⏳ 分析中...') btn.textContent = '✅ 重新查询';
+  pipelineRunning = false;
+}
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// CLARIFY MODAL
+// ═══════════════════════════════════════════════════════════════════════════
+
+function showClarifyModal(query) {
+  return new Promise(resolve => {
+    clarifyCallback = resolve;
+    const modal = document.getElementById('clarify-modal');
+    modal.style.removeProperty('display');
+    document.getElementById('clarify-question').textContent = `"${query}" 是想研究哪类情况？`;
+    const opts = [
+      '体重下降作为慢性病（CKD / 甲亢）的早期预警信号',
+      '老年宠物进食量监测',
+      '多宠物家庭下个体体重变化追踪'
+    ];
+    document.getElementById('clarify-options').innerHTML = opts.map(o =>
+      `<label class="flex items-center gap-3 p-3 rounded-xl border border-gray-200 hover:border-indigo-300 cursor-pointer has-[:checked]:border-indigo-400 has-[:checked]:bg-indigo-50 transition-all">
+        <input type="radio" name="clarify" value="${o}" class="accent-indigo-500">
+        <span class="text-sm text-gray-700">${o}</span>
+      </label>`
+    ).join('');
+  });
+}
+
+function confirmClarify() {
+  const sel = document.querySelector('[name=clarify]:checked');
+  const extra = document.getElementById('clarify-input').value;
+  if (sel) currentQuery += ' ' + sel.value;
+  if (extra) currentQuery += ' ' + extra;
+  document.getElementById('clarify-modal').style.display = 'none';
+  if (clarifyCallback) { clarifyCallback(); clarifyCallback = null; }
+}
+
+function skipClarify() {
+  document.getElementById('clarify-modal').style.display = 'none';
+  if (clarifyCallback) { clarifyCallback(); clarifyCallback = null; }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ZONE 2: L1 PARSE
+// ═══════════════════════════════════════════════════════════════════════════
+
+function renderZone2(query, sp, data) {
+  const spLabel = selectedSpecies.map(s => SPECIES_LABELS[s] || s).join(', ');
+  const meshHtml = data.mesh.map(m =>
+    `<div class="flex items-center gap-2 py-1.5 border-b border-gray-50 last:border-0">
+      <span class="tag tag-blue mono text-xs">${m.id}</span>
+      <span class="text-sm text-gray-700 font-medium">${m.term}</span>
+      <span class="text-xs text-gray-400 mono">Tree: ${m.tree}</span>
+    </div>`
+  ).join('');
+
+  const pubmedQ = `("${selectedSpecies.map(s=>({cat:'Cats',dog:'Dogs',rabbit:'Rabbits',bird:'Birds',small_mammal:'Rodentia'})[s]||s).join('" OR "')}"[Mesh]) AND (${data.mesh.slice(0,2).map(m=>`"${m.term}"[Mesh]`).join(' OR ')}) AND (home monitoring OR non-invasive) AND ("2020":"2026"[PDAT])`;
+
+  document.getElementById('zone2-content').innerHTML = `
+    <div class="grid grid-cols-2 gap-4 mb-4">
+      <div class="bg-gray-50 rounded-xl p-4">
+        <div class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">原始 Query</div>
+        <div class="text-sm text-gray-700 font-medium">"${query}"</div>
+      </div>
+      <div class="bg-gray-50 rounded-xl p-4">
+        <div class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">识别物种</div>
+        <div class="text-sm font-medium text-gray-700">${spLabel}</div>
+      </div>
+    </div>
+    <div class="bg-gray-50 rounded-xl p-4 mb-4">
+      <div class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">归一化 MeSH 词条</div>
+      ${meshHtml}
+    </div>
+    <div class="mb-4">
+      <div class="flex items-center justify-between mb-2">
+        <div class="text-xs font-semibold text-gray-400 uppercase tracking-wide">监测模式</div>
+      </div>
+      <div class="flex gap-2">
+        <span class="tag tag-green">✓ 家庭场景</span>
+        <span class="tag tag-green">✓ 非侵入式</span>
+        <span class="tag tag-blue">时间窗: 2020–2026</span>
+      </div>
+    </div>
+    <details class="group">
+      <summary class="text-xs font-semibold text-gray-400 uppercase tracking-wide cursor-pointer hover:text-gray-600 flex items-center gap-2 select-none">
+        <svg class="w-3 h-3 group-open:rotate-90 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+        检索策略预览
+      </summary>
+      <div class="mt-3 bg-gray-900 rounded-xl p-4 overflow-x-auto">
+        <div class="text-xs text-gray-400 mb-2">PubMed</div>
+        <code class="text-xs text-green-400 mono break-all">${pubmedQ}</code>
+        <div class="text-xs text-gray-400 mt-3 mb-1">Semantic Scholar</div>
+        <code class="text-xs text-green-400 mono">${selectedSpecies.map(s=>({cat:'feline cat',dog:'canine dog',rabbit:'rabbit lagomorph',bird:'avian parrot bird'})[s]||s).join(' ')} ${data.mesh[0].term.toLowerCase()} home monitoring noninvasive</code>
+      </div>
+    </details>
+  `;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ZONE 3: STRUCTURED OUTPUT
+// ═══════════════════════════════════════════════════════════════════════════
+
+function renderZone3Skeleton() {
+  document.getElementById('zone3-content').innerHTML = `
+    <div class="grid grid-cols-3 gap-4">
+      <div><div class="skeleton h-4 mb-3 w-24"></div>${Array(3).fill('<div class="skeleton h-20 mb-2 rounded-xl"></div>').join('')}</div>
+      <div><div class="skeleton h-4 mb-3 w-24"></div>${Array(4).fill('<div class="skeleton h-12 mb-2 rounded-xl"></div>').join('')}</div>
+      <div><div class="skeleton h-4 mb-3 w-24"></div>${Array(3).fill('<div class="skeleton h-16 mb-2 rounded-xl"></div>').join('')}</div>
+    </div>`;
+}
+
+function renderZone3(data, sp) {
+  const papersHtml = data.papers.slice(0, 5).map((p, i) => `
+    <div class="paper-item" onclick="window.open('https://pubmed.ncbi.nlm.nih.gov/?term='+encodeURIComponent(p.pubmedQ||p.title)+'&sort=date','_blank')">
+      <div class="flex items-start justify-between gap-2 mb-1">
+        <div class="text-xs font-medium text-gray-800 leading-snug">${p.title}</div>
+        <span class="tag tag-blue text-xs flex-shrink-0">${p.tier === 1 ? '⭐ T1' : 'T2'}</span>
+      </div>
+      <div class="flex items-center gap-2 mt-1">
+        <span class="text-xs text-gray-400">${p.journal} · ${p.year}</span>
+        <span class="tag tag-purple text-xs">${p.evidence}</span>
+        <span class="text-xs text-gray-400">${p.cpyear}/年</span>
+      </div>
+      <div class="flex flex-wrap gap-1 mt-2">
+        ${p.signals.map(s => `<span class="tag tag-gray" style="font-size:10px">${s}</span>`).join('')}
+      </div>
+    </div>`).join('');
+
+  const featHtml = data.features.map(f => {
+    const matColor = f.maturity === 'ready' ? 'green' : f.maturity === 'mod' ? 'amber' : 'red';
+    const matLabel = f.maturity === 'ready' ? '✅ 量产' : f.maturity === 'mod' ? '⚠ 改造' : '❌ 排除';
+    return `<div class="flex items-center gap-2 py-2 border-b border-gray-50 last:border-0 ${!f.ok ? 'opacity-40' : ''}">
+      <div class="flex-1 min-w-0">
+        <div class="text-xs font-medium text-gray-700 truncate">${f.signal}</div>
+        <div class="text-xs text-gray-400">${f.sensor}</div>
+      </div>
+      <span class="tag tag-${matColor} flex-shrink-0 text-xs">${matLabel}</span>
+      <span class="text-xs text-gray-400 flex-shrink-0 mono">${f.cost}</span>
+    </div>`;
+  }).join('');
+
+  const reposHtml = data.repos.map(r => `
+    <div class="repo-item">
+      <div class="flex items-start justify-between">
+        <a href="${r.url}" target="_blank" class="text-xs font-semibold text-indigo-600 hover:underline">${r.full} 🔍</a>
+        <span class="tag tag-green text-xs">${r.license}</span>
+      </div>
+      <div class="flex items-center gap-3 mt-1.5">
+        <span class="text-xs text-gray-500">⭐ ${r.stars.toLocaleString()}</span>
+        <span class="text-xs text-gray-500">🍴 ${r.forks}</span>
+        <span class="text-xs text-gray-400">最近 ${r.lastCommit}</span>
+      </div>
+      <div class="flex items-center gap-2 mt-1.5">
+        <div class="flex-1 bg-gray-100 rounded-full h-1.5"><div class="bg-green-400 h-1.5 rounded-full" style="width:${r.closeRate}%"></div></div>
+        <span class="text-xs text-gray-400">Issue ${r.closeRate}%</span>
+      </div>
+    </div>`).join('');
+
+  document.getElementById('zone3-content').innerHTML = `
+    <div class="grid grid-cols-3 gap-4">
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <div class="text-sm font-semibold text-gray-700">📚 文献</div>
+          <span class="tag tag-blue">${data.papers.length} 篇</span>
+        </div>
+        ${papersHtml}
+        ${data.papers.length > 5 ? `<button onclick="togglePapers()" class="text-xs text-indigo-500 hover:text-indigo-700 mt-1">展开全部 ${data.papers.length} 篇 ↓</button>` : ''}
+      </div>
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <div class="text-sm font-semibold text-gray-700">🔧 可落地功能</div>
+          <span class="tag tag-green">${data.features.filter(f=>f.ok).length} 个</span>
+        </div>
+        <div class="bg-gray-50 rounded-xl p-3">${featHtml}</div>
+        <div class="mt-2 flex flex-wrap gap-1">
+          <span class="tag tag-green" style="font-size:10px">✅ 量产消费级</span>
+          <span class="tag tag-amber" style="font-size:10px">⚠ 工业改造</span>
+          <span class="tag tag-red" style="font-size:10px">❌ 不符合约束</span>
+        </div>
+      </div>
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <div class="text-sm font-semibold text-gray-700">💻 GitHub</div>
+          <span class="tag tag-purple">${data.repos.length} 个</span>
+        </div>
+        ${reposHtml}
+      </div>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ZONE 4: SCORING
+// ═══════════════════════════════════════════════════════════════════════════
+
+function renderZone4(data) {
+  const { evidence, code, product } = data.scoring;
+
+  function scorePanel(label, icon, color, bg, scoreData) {
+    const rows = scoreData.factors.map(f => `
+      <div class="factor-row">
+        <div class="text-xs text-gray-600">${f.name}</div>
+        <div class="text-xs font-semibold text-center">${f.raw.toFixed(1)}</div>
+        <div class="text-xs text-gray-400 text-center">${f.weight}%</div>
+        <div class="text-xs font-semibold text-center" style="color:${scoreColor(f.contrib*3)}">${f.contrib.toFixed(2)}</div>
+        <div class="text-xs text-gray-400">${f.note}</div>
+      </div>`).join('');
+
+    const pct = (scoreData.score / 10) * 100;
+    return `
+      <div class="rounded-xl border border-gray-200 overflow-hidden">
+        <div class="p-4" style="background:${bg}">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="text-lg">${icon}</span>
+              <span class="font-semibold text-sm" style="color:${color}">${label}</span>
+            </div>
+            <span class="text-2xl font-bold" style="color:${color}">${scoreData.score.toFixed(1)}</span>
+          </div>
+          <div class="score-bar">
+            <div class="score-fill" style="width:0%;background:${color}" data-target="${pct}"></div>
+          </div>
+          <div class="text-xs mt-2" style="color:${color}">主导因子: ${scoreData.top}</div>
+        </div>
+        <div class="p-4">
+          <div class="factor-row font-semibold" style="font-size:11px;color:#9ca3af">
+            <div>因子</div><div class="text-center">得分</div><div class="text-center">权重</div><div class="text-center">贡献</div><div>说明</div>
+          </div>
+          ${rows}
+        </div>
+      </div>`;
+  }
+
+  const penaltyHtml = product.hardPenalty.map(p =>
+    `<span class="tag tag-green" style="font-size:11px">${p}</span>`).join('');
+
+  document.getElementById('zone4-content').innerHTML = `
+    <p class="text-sm text-gray-500 mb-5">三条独立评分线并行计算，Evidence 35% + Code 25% + Product 40% → 综合分。所有因子均来自 ZONE 3 的论文和仓库数据。</p>
+    <div class="grid grid-cols-3 gap-4 mb-4">
+      ${scorePanel('Evidence Score', '📄', '#2563eb', '#eff6ff', evidence)}
+      ${scorePanel('Code Score', '💻', '#7c3aed', '#f5f3ff', code)}
+      ${scorePanel('Product Score', '🏭', '#059669', '#ecfdf5', product)}
+    </div>
+    <div class="bg-gray-50 rounded-xl p-4 flex items-center justify-between">
+      <div>
+        <div class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">Hard Penalty 检查</div>
+        <div class="flex flex-wrap gap-1.5">${penaltyHtml}</div>
+      </div>
+      <div class="text-right">
+        <div class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">综合分</div>
+        <div class="text-3xl font-bold" style="color:${scoreColor(product.composite)}">${product.composite}</div>
+        <div class="text-xs text-gray-400">/ 10.0</div>
+      </div>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ZONE 5: DIRECTIONS
+// ═══════════════════════════════════════════════════════════════════════════
+
+let currentView = 'funnel';
+
+function renderZone5(data, sp) {
+  document.getElementById('zone5-content').innerHTML = `
+    <div class="flex items-center justify-between mb-5">
+      <div class="tab-bar">
+        <div class="tab active" onclick="switchView('funnel',this,${JSON.stringify(data).split('"').join("'")})">漏斗简报</div>
+        <div class="tab" onclick="switchView('brief',this,${JSON.stringify(data).split('"').join("'")})">摘要</div>
+        <div class="tab" onclick="switchView('table',this,${JSON.stringify(data).split('"').join("'")})">比较表</div>
+      </div>
+      <span class="text-sm text-gray-400">${data.directions.length + data.others.length} 个候选 → Top ${data.directions.length} 推荐</span>
+    </div>
+    <div id="view-content"></div>`;
+  window.__z5data = data;
+  renderFunnel(data);
+}
+
+function switchView(view, btn, dataStr) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  const data = window.__z5data;
+  if (view === 'funnel') renderFunnel(data);
+  if (view === 'brief') renderBrief(data);
+  if (view === 'table') renderTable(data);
+}
+
+const MEDAL_COLORS = {
+  1: { bg: 'linear-gradient(135deg,#fef9c3,#fef08a)', border: '#fbbf24', accent: '#d97706' },
+  2: { bg: 'linear-gradient(135deg,#f1f5f9,#e2e8f0)', border: '#94a3b8', accent: '#475569' },
+  3: { bg: 'linear-gradient(135deg,#fff7ed,#fed7aa)', border: '#fb923c', accent: '#c2410c' }
+};
+
+function renderFunnel(data) {
+  const cards = data.directions.map(d => {
+    const mc = MEDAL_COLORS[d.rank] || MEDAL_COLORS[3];
+    const approachHtml = d.approaches.map(a => `
+      <div class="bg-gray-50 rounded-xl p-3 mb-2">
+        <div class="flex items-center gap-2 mb-1">
+          <span class="font-medium text-sm text-gray-800">${a.title}</span>
+          <a href="https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(a.pubmedQ||a.title)}&sort=date" target="_blank" class="tag tag-blue mono" style="font-size:10px">PubMed ↗</a>
+        </div>
+        <p class="text-xs text-gray-500 leading-relaxed">${a.desc}</p>
+        ${a.repo ? `<a href="https://github.com/search?q=${encodeURIComponent(a.repo)}&type=repositories&sort=stars&order=desc" target="_blank" class="text-xs text-indigo-500 hover:underline mt-1 block">🔍 GitHub: ${a.repo}</a>` : ''}
+      </div>`).join('');
+
+    const timelineHtml = [
+      [d.timelineNow, '现在可做'],
+      [d.timeline12, '1-2 年窗口'],
+      [d.timeline35, '3-5 年长线']
+    ].map(([on, label]) =>
+      `<span class="flex items-center gap-1 text-xs ${on ? 'text-green-600 font-medium' : 'text-gray-300'}">
+        ${on ? '☑' : '☐'} ${label}
+      </span>`).join('');
+
+    return `
+    <div class="card mb-4 overflow-hidden">
+      <div class="p-5" style="background:${mc.bg};border-bottom:2px solid ${mc.border}">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-xl">${d.medal}</span>
+              ${verdictTag(d.verdict, d.verdictColor)}
+            </div>
+            <h3 class="text-base font-bold text-gray-900">${d.name}</h3>
+            <div class="flex items-center gap-2 mt-1">
+              <span class="text-sm text-gray-500">${d.species}</span>
+              <span class="text-gray-300">·</span>
+              <span class="tag tag-gray">${d.formFactorDisplay}</span>
+            </div>
+          </div>
+          <div class="text-right flex-shrink-0">
+            <div class="text-3xl font-bold" style="color:${mc.accent}">${d.composite.toFixed(2)}</div>
+            <div class="text-xs text-gray-400">综合分</div>
+          </div>
+        </div>
+        <div class="mt-3 p-3 bg-white/70 rounded-xl text-sm text-gray-700 italic">"${d.judgment}"</div>
+      </div>
+
+      <div class="p-5 grid grid-cols-2 gap-6">
+        <div>
+          <div class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">监测信号</div>
+          <div class="flex flex-wrap gap-1 mb-1">
+            ${d.coreSignals.map(s=>`<span class="tag tag-blue">${s}</span>`).join('')}
+          </div>
+          ${d.auxSignals.length ? `<div class="flex flex-wrap gap-1">${d.auxSignals.map(s=>`<span class="tag tag-gray">${s}</span>`).join('')}</div>` : ''}
+
+          <div class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2 mt-4">疾病关联</div>
+          <div class="bg-gray-50 rounded-xl p-3 text-xs space-y-1">
+            <div><span class="text-gray-400">疾病: </span><span class="font-medium">${d.disease}</span> <span class="mono text-gray-400">(${d.diseaseCode})</span></div>
+            <div><span class="text-gray-400">老年患病率: </span><span class="font-semibold text-red-500">${d.prevalence}</span></div>
+            <div><span class="text-gray-400">早期预警: </span><span class="font-medium">约提前 ${d.earlyMonths < 1 ? Math.round(d.earlyMonths*30)+'天' : d.earlyMonths+'个月'} 发现</span></div>
+          </div>
+
+          <div class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2 mt-4">时间线</div>
+          <div class="flex gap-3">${timelineHtml}</div>
+        </div>
+
+        <div>
+          <div class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">技术路线</div>
+          ${approachHtml}
+
+          <div class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2 mt-3">消费级化机会</div>
+          <div class="bg-gray-50 rounded-xl p-3 text-xs space-y-1 mb-3">
+            <div><span class="text-gray-400">传感器成熟度: </span><span class="font-medium">${d.maturity}</span> <span class="text-indigo-500">${d.maturityScore}/10</span></div>
+            <div><span class="text-gray-400">类比产品: </span><span class="font-medium">${d.analogs.join(' · ')}</span></div>
+            <div><span class="text-gray-400">场景逻辑: </span>${d.rationale}</div>
+          </div>
+
+          <div class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">主要障碍</div>
+          <div class="space-y-1 text-xs">
+            <div class="flex gap-2"><span class="text-orange-500 font-medium w-8">技术</span><span class="text-gray-600">${d.techBarrier}</span></div>
+            <div class="flex gap-2"><span class="text-blue-500 font-medium w-8">用户</span><span class="text-gray-600">${d.userBarrier}</span></div>
+            <div class="flex gap-2"><span class="text-purple-500 font-medium w-8">商业</span><span class="text-gray-600">${d.bizBarrier}</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 pb-5">
+        <div class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">评分拆解</div>
+        <div class="grid grid-cols-3 gap-3">
+          ${[['Evidence','#2563eb',d.evidenceScore,d.topEvidFactor],['Code','#7c3aed',d.codeScore,d.topCodeFactor],['Product','#059669',d.productScore,d.topProdFactor]].map(([name,color,score,factor])=>`
+          <div class="bg-gray-50 rounded-xl p-3">
+            <div class="flex justify-between items-center mb-2">
+              <span class="text-xs font-medium text-gray-600">${name}</span>
+              <span class="text-sm font-bold" style="color:${color}">${score.toFixed(2)}</span>
+            </div>
+            <div class="score-bar"><div class="score-fill" style="width:${score*10}%;background:${color}" data-target="${score*10}"></div></div>
+            <div class="text-xs text-gray-400 mt-1">${factor}</div>
+          </div>`).join('')}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const othersHtml = data.others.length ? `
+    <details class="card p-4">
+      <summary class="text-sm font-medium text-gray-500 cursor-pointer hover:text-gray-700 select-none">
+        其他候选方向 (${data.others.length} 个) ↓
+      </summary>
+      <div class="mt-3 overflow-x-auto">
+        <table class="w-full text-xs">
+          <thead><tr class="border-b border-gray-100">
+            <th class="text-left py-2 text-gray-400 font-medium">#</th>
+            <th class="text-left py-2 text-gray-400 font-medium">方向</th>
+            <th class="text-center py-2 text-gray-400 font-medium">综合分</th>
+            <th class="text-center py-2 text-gray-400 font-medium">判断</th>
+            <th class="text-center py-2 text-gray-400 font-medium">时间线</th>
+          </tr></thead>
+          <tbody>${data.others.map(o=>`
+            <tr class="border-b border-gray-50 last:border-0">
+              <td class="py-2 text-gray-400">#${o.rank}</td>
+              <td class="py-2 font-medium">${o.name}</td>
+              <td class="py-2 text-center font-bold" style="color:${scoreColor(o.composite)}">${o.composite.toFixed(2)}</td>
+              <td class="py-2 text-center">${verdictTag(o.verdict, o.verdictColor)}</td>
+              <td class="py-2 text-center text-gray-400">${o.timeline}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </details>` : '';
+
+  document.getElementById('view-content').innerHTML = cards + othersHtml;
+}
+
+function renderBrief(data) {
+  const all = [...data.directions, ...data.others];
+  document.getElementById('view-content').innerHTML = `
+    <div class="bg-gray-50 rounded-xl p-5">
+      <h3 class="font-semibold text-gray-800 mb-1">${currentQuery} · 调研摘要</h3>
+      <p class="text-sm text-gray-500 mb-4">分析了 ${all.length} 个候选方向，推荐 Top ${data.directions.length}：</p>
+      <div class="space-y-4">
+        ${data.directions.map(d => `
+        <div class="bg-white rounded-xl p-4 border border-gray-200">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="font-bold text-sm text-gray-900">${d.rank}. ${d.name}</span>
+            ${verdictTag(d.verdict, d.verdictColor)}
+            <span class="text-xs text-gray-400 ml-auto">综合分 <strong>${d.composite.toFixed(1)}</strong></span>
+          </div>
+          <p class="text-sm text-gray-600 italic mb-3">"${d.judgment}"</p>
+          <div class="grid grid-cols-2 gap-2 text-xs text-gray-500">
+            <div>· <span class="font-medium text-gray-700">疾病</span>: ${d.disease}（患病率 ${d.prevalence}）</div>
+            <div>· <span class="font-medium text-gray-700">场景</span>: ${d.rationale}</div>
+            <div>· <span class="font-medium text-gray-700">主要障碍</span>: ${d.techBarrier}</div>
+            <div>· <span class="font-medium text-gray-700">参考产品</span>: ${d.analogs.join('、') || '尚无'}</div>
+          </div>
+        </div>`).join('')}
+      </div>
+    </div>`;
+}
+
+function renderTable(data) {
+  const all = [...data.directions, ...data.others.map(o => ({...o, disease:'-', prevalence:'-', formFactorDisplay:'-', evidenceScore:'-', codeScore:'-', productScore:'-', timelineNow:o.timeline==='现在', timeline12:o.timeline==='1-2年', timeline35:o.timeline==='3-5年', judgment:'-'}))];
+  const timelineStr = d => d.timelineNow ? '现在' : d.timeline12 ? '1-2年' : '3-5年';
+  document.getElementById('view-content').innerHTML = `
+    <div class="overflow-x-auto">
+      <table class="w-full text-xs border-collapse">
+        <thead>
+          <tr class="border-b-2 border-gray-200">
+            ${['#','方向','疾病','Form Factor','综合分','Evidence','Code','Product','时间线','判断'].map(h=>`<th class="text-left py-3 pr-3 text-gray-400 font-semibold whitespace-nowrap">${h}</th>`).join('')}
+          </tr>
+        </thead>
+        <tbody>
+          ${all.map(d => `
+          <tr class="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+            <td class="py-3 pr-3 text-gray-400">#${d.rank}</td>
+            <td class="py-3 pr-3 font-medium text-gray-800 max-w-[180px]">${d.name}</td>
+            <td class="py-3 pr-3 text-gray-500">${d.disease||'-'}</td>
+            <td class="py-3 pr-3"><span class="tag tag-gray">${d.formFactorDisplay||'-'}</span></td>
+            <td class="py-3 pr-3 font-bold text-base" style="color:${scoreColor(d.composite)}">${d.composite.toFixed(2)}</td>
+            <td class="py-3 pr-3 text-gray-500">${typeof d.evidenceScore === 'number' ? d.evidenceScore.toFixed(1) : '-'}</td>
+            <td class="py-3 pr-3 text-gray-500">${typeof d.codeScore === 'number' ? d.codeScore.toFixed(1) : '-'}</td>
+            <td class="py-3 pr-3 text-gray-500">${typeof d.productScore === 'number' ? d.productScore.toFixed(1) : '-'}</td>
+            <td class="py-3 pr-3 text-gray-500 whitespace-nowrap">${timelineStr(d)}</td>
+            <td class="py-3 pr-3">${verdictTag(d.verdict, d.verdictColor)}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// HISTORY
+// ═══════════════════════════════════════════════════════════════════════════
+
+function addHistory(query, sp) {
+  let h = JSON.parse(localStorage.getItem('phr_history') || '[]');
+  h.unshift({ query, sp, time: Date.now() });
+  h = h.slice(0, 10);
+  localStorage.setItem('phr_history', JSON.stringify(h));
+}
+
+function clearHistory() {
+  localStorage.removeItem('phr_history');
+  renderHistory();
+}
+
+function renderHistory() {
+  const h = JSON.parse(localStorage.getItem('phr_history') || '[]');
+  const container = document.getElementById('history-list');
+  if (!h.length) {
+    container.innerHTML = '<div class="text-xs text-gray-400 px-2 py-2">暂无历史</div>';
+    return;
+  }
+  const now = Date.now();
+  const fmt = t => {
+    const d = (now - t) / 1000;
+    if (d < 60) return '刚刚';
+    if (d < 3600) return `${Math.floor(d/60)}分钟前`;
+    if (d < 86400) return `${Math.floor(d/3600)}小时前`;
+    return `${Math.floor(d/86400)}天前`;
+  };
+  container.innerHTML = h.map(item => `
+    <div class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-gray-50 cursor-pointer group" onclick="fillExample('${item.sp}','${item.query}')">
+      <span>${SPECIES_LABELS[item.sp]||'🐾'}</span>
+      <span class="text-sm text-gray-700 flex-1 truncate">${item.query}</span>
+      <span class="text-xs text-gray-400 flex-shrink-0">${fmt(item.time)}</span>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// EXPORT
+// ═══════════════════════════════════════════════════════════════════════════
+
+function downloadMd() {
+  const data = window.__z5data;
+  if (!data) return;
+  let md = `# Pet Health Radar · 调研报告\n\nQuery: ${currentQuery}\n\n`;
+  data.directions.forEach(d => {
+    md += `## ${d.rank}. ${d.name}\n\n**综合分**: ${d.composite} | **判断**: ${d.verdict}\n\n${d.judgment}\n\n`;
+    md += `- 疾病: ${d.disease}（患病率 ${d.prevalence}）\n`;
+    md += `- 信号: ${d.coreSignals.join(', ')}\n`;
+    md += `- 场景: ${d.rationale}\n`;
+    md += `- 障碍: ${d.techBarrier}\n\n---\n\n`;
+  });
+  const blob = new Blob([md], { type: 'text/markdown' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `pet-health-radar-${Date.now()}.md`;
+  a.click();
+}
+
+function copyReport() {
+  const data = window.__z5data;
+  if (!data) return;
+  const text = data.directions.map(d =>
+    `${d.rank}. ${d.name}\n综合分 ${d.composite} · ${d.verdict}\n${d.judgment}\n`
+  ).join('\n');
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = event.target;
+    const orig = btn.textContent;
+    btn.textContent = '✅ 已复制';
+    setTimeout(() => btn.textContent = orig, 1500);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════════════════
+
+renderHistory();
+</script>
+</body>
+</html>

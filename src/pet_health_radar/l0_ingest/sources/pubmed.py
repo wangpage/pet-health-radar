@@ -21,7 +21,15 @@ from ..store import IngestState, Paper, engine
 log = logging.getLogger(__name__)
 
 EUTILS_BASE = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
-CAT_MESH_QUERY = '"Cats"[Mesh]'
+
+# 覆盖所有主要宠物物种的 MeSH 查询（原 CAT_MESH_QUERY 已扩展）
+COMPANION_ANIMAL_QUERY = (
+    '"Cats"[Mesh] OR "Dogs"[Mesh] OR "Rabbits"[Mesh] OR "Birds"[Mesh] '
+    'OR "Guinea Pigs"[Mesh] OR "Hamsters"[Mesh] OR "Reptiles"[Mesh] '
+    'OR "Chinchilla"[Mesh]'
+)
+# 向后兼容
+CAT_MESH_QUERY = COMPANION_ANIMAL_QUERY
 
 
 def _esearch(term: str, retmax: int = 500, mindate: str | None = None) -> list[str]:
@@ -148,15 +156,25 @@ def _norm_title(title: str) -> str:
 def _infer_species(mesh: list[str], text: str) -> list[str]:
     tags: list[str] = []
     lower = text.lower()
-    if "Cats" in mesh or "feline" in lower or " cat " in lower:
+    if "Cats" in mesh or "feline" in lower or " cat " in lower or "cats " in lower:
         tags.append("cat")
-    if "Dogs" in mesh or "canine" in lower:
+    if "Dogs" in mesh or "canine" in lower or " dog " in lower or "dogs " in lower:
         tags.append("dog")
-    return tags
+    if "Rabbits" in mesh or "rabbit" in lower or "lagomorph" in lower or "oryctolagus" in lower:
+        tags.append("rabbit")
+    if "Birds" in mesh or "avian" in lower or "psittacine" in lower or "parrot" in lower or "cockatiel" in lower:
+        tags.append("bird")
+    if any(m in mesh for m in ("Guinea Pigs", "Hamsters", "Chinchilla")) or any(
+        k in lower for k in ("guinea pig", "hamster", "chinchilla", "gerbil", "ferret")
+    ):
+        tags.append("small_mammal")
+    if "Reptiles" in mesh or "reptile" in lower or "lizard" in lower or "gecko" in lower or "snake" in lower:
+        tags.append("reptile")
+    return tags or ["universal"]
 
 
-def ingest(since: str | None = None, limit: int = 500, query: str = CAT_MESH_QUERY) -> int:
-    """入库 since 之后发布的猫相关论文。返回写入条数。
+def ingest(since: str | None = None, limit: int = 500, query: str = COMPANION_ANIMAL_QUERY) -> int:
+    """入库 since 之后发布的宠物相关论文（猫/狗/兔/鸟/小型哺乳/爬行动物）。返回写入条数。
 
     since: YYYY/MM/DD 或 YYYY；None 时走 IngestState 里记录的水位线。
     """

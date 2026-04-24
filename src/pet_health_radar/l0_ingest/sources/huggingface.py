@@ -41,7 +41,7 @@ def _to_repo(item: dict[str, Any], kind: str) -> Repo:
     )
 
 
-def search_models(query: str = "animal OR cat", limit: int = 100) -> list[dict[str, Any]]:
+def search_models(query: str = "veterinary OR animal-health OR pet-health", limit: int = 100) -> list[dict[str, Any]]:
     with client("huggingface", headers=_headers()) as c:
         return get_json(
             c,
@@ -55,7 +55,7 @@ def search_models(query: str = "animal OR cat", limit: int = 100) -> list[dict[s
         )
 
 
-def search_spaces(query: str = "pet OR animal OR veterinary", limit: int = 50) -> list[dict[str, Any]]:
+def search_spaces(query: str = "pet OR veterinary OR animal-health OR wildlife", limit: int = 50) -> list[dict[str, Any]]:
     with client("huggingface", headers=_headers()) as c:
         return get_json(
             c,
