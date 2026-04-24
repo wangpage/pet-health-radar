@@ -131,8 +131,12 @@ def _one_article(art: ET.Element) -> Paper:
     ]
     species_tags = _infer_species(mesh_terms, title + " " + abstract)
 
+    # Paper.doi is the primary key (SQLite NOT NULL). Many PubMed articles
+    # lack a DOI; fall back to a synthetic key using the PMID so schema is satisfied.
+    effective_doi = doi if doi else (f"pmid:{pmid}" if pmid else None)
+
     return Paper(
-        doi=doi,
+        doi=effective_doi,
         pubmed_id=pmid or None,
         title=title,
         title_norm=_norm_title(title),

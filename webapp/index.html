@@ -734,15 +734,18 @@ async function startPipeline() {
   btn.textContent = '⏳ 分析中...';
 
   // Reset zones
-  ['zone2','zone3','zone4','zone5'].forEach(id => {
+  ['zone2','zone3','zone4','zone5','zone6'].forEach(id => {
     const el = document.getElementById(id);
+    if (!el) return;
     el.classList.remove('visible');
-    el.querySelector('[id^="zone"]').innerHTML = '';
+    const inner = el.querySelector('[id$="-content"]');
+    if (inner) inner.innerHTML = '';
   });
-  ['pipe1','pipe2','pipe3','pipe4'].forEach(id => {
+  ['pipe1','pipe2','pipe3','pipe4','pipe5'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.style.opacity = '0';
   });
+  window.__z6data = null;
 
   const sp = selectedSpecies[0] || 'cat';
   addHistory(query, sp);
