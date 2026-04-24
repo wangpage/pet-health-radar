@@ -117,9 +117,9 @@
   </div>
   <div class="flex items-center gap-4">
     <!-- DB status -->
-    <div class="flex items-center gap-2 text-xs text-gray-500 bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-200">
-      <span class="w-2 h-2 rounded-full bg-green-400 inline-block"></span>
-      PubMed 4,218篇 · GitHub 1,043个 · <span class="text-gray-400">2小时前</span>
+    <div id="db-status" class="flex items-center gap-2 text-xs text-gray-500 bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-200">
+      <span id="db-dot" class="w-2 h-2 rounded-full bg-gray-300 inline-block"></span>
+      <span id="db-label">检查数据库...</span>
     </div>
     <!-- History -->
     <div class="relative group">
@@ -602,6 +602,7 @@ function toggleSpecies(btn) {
   if (selectedSpecies.length === 0) { btn.classList.add('active'); selectedSpecies = [btn.dataset.species]; }
 }
 
+// fillExample: fill text only (for quick-example buttons — user may want to edit first)
 function fillExample(sp, query) {
   document.querySelectorAll('.species-btn').forEach(b => b.classList.remove('active'));
   const btn = document.querySelector(`[data-species="${sp}"]`);
@@ -609,6 +610,12 @@ function fillExample(sp, query) {
   selectedSpecies = [sp];
   document.getElementById('query-input').value = query;
   document.getElementById('char-count').textContent = `${query.length} / 200`;
+  document.getElementById('query-input').focus();
+}
+
+// fillExampleAndSearch: fill + immediately search (for history re-runs)
+function fillExampleAndSearch(sp, query) {
+  fillExample(sp, query);
   startPipeline();
 }
 
@@ -1263,7 +1270,7 @@ function renderHistory() {
   h.forEach(item => {
     const row = document.createElement('div');
     row.className = 'flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-gray-50 cursor-pointer group';
-    row.addEventListener('click', () => fillExample(item.sp, item.query));
+    row.addEventListener('click', () => fillExampleAndSearch(item.sp, item.query));
 
     const icon = document.createElement('span');
     icon.textContent = SPECIES_LABELS[item.sp] || '🐾';
@@ -1324,6 +1331,27 @@ function copyReport() {
 // ═══════════════════════════════════════════════════════════════════════════
 
 renderHistory();
+
+// Load real DB status from API
+(async function loadDbStatus() {
+  const dot = document.getElementById('db-dot');
+  const label = document.getElementById('db-label');
+  try {
+    const res = await fetch('/api/status');
+    if (!res.ok) throw new Error('status fetch failed');
+    const { papers, repos } = await res.json();
+    if (papers === 0 && repos === 0) {
+      dot.className = 'w-2 h-2 rounded-full bg-yellow-400 inline-block';
+      label.textContent = '数据库为空 · 需运行摄取';
+    } else {
+      dot.className = 'w-2 h-2 rounded-full bg-green-400 inline-block';
+      label.textContent = `PubMed ${papers.toLocaleString()}篇 · GitHub ${repos.toLocaleString()}个`;
+    }
+  } catch {
+    dot.className = 'w-2 h-2 rounded-full bg-red-400 inline-block';
+    label.textContent = '数据库离线';
+  }
+})();
 </script>
 </body>
 </html>
