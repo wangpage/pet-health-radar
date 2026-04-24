@@ -40,6 +40,27 @@ FORM_FACTOR_PROFILES: dict[str, dict[str, Any]] = {
         "tech_barrier": "多猫归因、猫砂材质干扰重量信号",
         "user_barrier": "无（被动采集）",
         "business_barrier": "硬件渠道、耗材绑定",
+        "technical_approach": (
+            "多点 load cell 测总重量，单次如厕前后差值 = 尿量/粪量；PIR 触发采样减少功耗。"
+            "多猫家庭用时序聚类 + 体重指纹归因。代表研究：Vachon et al. (J Feline Med Surg, 2022) "
+            "用 4 点 load cell 阵列追踪 CKD 猫的尿量变化；Purina / Hill's 临床多次使用类似装置。"
+        ),
+        "hardware_stack": {
+            "sensors": ["4×HX711 load cell (±0.1g)", "PIR 红外触发", "RFID 15kHz 读头（多猫归因，可选）"],
+            "mcu": "ESP32-S3 / STM32L4",
+            "connectivity": "WiFi + MQTT (可选 BLE 网关)",
+            "power": "锂电池 2000mAh ≈ 6 个月 或 常插电",
+        },
+        "ai_models": [
+            {"name": "Isolation Forest / LSTM-AE", "purpose": "个体体重/尿量异常点检测"},
+            {"name": "K-means + 体重指纹聚类", "purpose": "多猫家庭个体归因"},
+            {"name": "Prophet / ARIMA", "purpose": "30 天基线与趋势拟合"},
+        ],
+        "reference_github": [
+            {"repo": "sparkfun/HX711_Arduino_Library", "desc": "load cell 读数参考固件"},
+            {"repo": "facebook/prophet", "desc": "时序趋势预测"},
+            {"repo": "home-assistant/core", "desc": "Home Assistant 集成范式（litter/feeder）"},
+        ],
     },
     "smart_water_bowl": {
         "display": "智能饮水机",
@@ -61,6 +82,27 @@ FORM_FACTOR_PROFILES: dict[str, dict[str, Any]] = {
         "tech_barrier": "蒸发量误差、多猫共饮归因",
         "user_barrier": "需定期清洗水位传感器",
         "business_barrier": "低单价，复购依赖滤芯",
+        "technical_approach": (
+            "水箱下 load cell 或电容式水位传感器连续采样；扣除蒸发基线得日饮水量。"
+            "饮水是 CKD / 糖尿病 / 甲亢最早出现的行为变化之一。代表研究：Cipriani et al. "
+            "(JVIM, 2023) 用消费级 PetLibro 数据成功识别早期 CKD 猫饮水增加。"
+        ),
+        "hardware_stack": {
+            "sensors": ["HX711 + load cell (水箱称重)", "电容式水位传感器", "温度探头（校正蒸发）"],
+            "mcu": "ESP32-C3 / ESP8266",
+            "connectivity": "WiFi + HTTP/MQTT",
+            "power": "常插电（电动水泵共享电源）",
+        },
+        "ai_models": [
+            {"name": "Prophet / ARIMA", "purpose": "日饮水量基线拟合"},
+            {"name": "Isolation Forest", "purpose": "日间异常点识别"},
+            {"name": "DTW (动态时间规整)", "purpose": "单猫饮水事件识别"},
+        ],
+        "reference_github": [
+            {"repo": "sparkfun/HX711_Arduino_Library", "desc": "水箱称重参考"},
+            {"repo": "facebook/prophet", "desc": "时序基线"},
+            {"repo": "esphome/esphome", "desc": "ESP 家庭集成框架"},
+        ],
     },
     "smart_food_bowl": {
         "display": "智能食碗 / 喂食器",
@@ -82,6 +124,26 @@ FORM_FACTOR_PROFILES: dict[str, dict[str, Any]] = {
         "tech_barrier": "猫粮颗粒度差异大影响称重精度",
         "user_barrier": "多猫家庭需 microchip 识别",
         "business_barrier": "低 ASP，需规模化降 BOM",
+        "technical_approach": (
+            "底部 load cell 测餐前/餐后重量差 = 进食量；ISO 11784/11785 RFID 读头读取皮下芯片做个体识别。"
+            "代表产品+研究：SureFeed Microchip Feeder 在多猫家庭被 Dobenecker 2023 (BMC Vet Res) 验证可靠。"
+        ),
+        "hardware_stack": {
+            "sensors": ["HX711 load cell", "ISO 11784 RFID 15kHz 读头", "舵机/步进电机（可选，电控挡板）"],
+            "mcu": "ESP32-S3 或 Nordic nRF52840",
+            "connectivity": "WiFi + BLE（RFID 识别后广播）",
+            "power": "4×AA 电池 ≈ 3 个月 或 USB-C 常插电",
+        },
+        "ai_models": [
+            {"name": "LSTM 进食模式异常检测", "purpose": "每日食量突变识别"},
+            {"name": "Random Forest (进食量↔体重)", "purpose": "进食-代谢关联建模"},
+            {"name": "HMM 个体归因", "purpose": "无 RFID 时以进食节律回溯个体"},
+        ],
+        "reference_github": [
+            {"repo": "sparkfun/HX711_Arduino_Library", "desc": "食碗称重参考"},
+            {"repo": "arendst/Tasmota", "desc": "开源 feeder 固件（含 RFID 集成）"},
+            {"repo": "facebook/prophet", "desc": "食量时序建模"},
+        ],
     },
     "smart_scale": {
         "display": "智能体重秤",
@@ -103,6 +165,27 @@ FORM_FACTOR_PROFILES: dict[str, dict[str, Any]] = {
         "tech_barrier": "猫主动上秤依赖性低，需场景设计引导",
         "user_barrier": "需训练猫主动上秤",
         "business_barrier": "品类教育成本高",
+        "technical_approach": (
+            "大面积低缘 load cell 平台，压力分布确认猫是否完整站立；识别片段式测量合成可用数据。"
+            "代表产品 +研究：Sure Petcare Animo；Freeman et al. (J Feline Med Surg, 2022) 证明 "
+            "30 天连续体重趋势对 CKD/甲亢的敏感度高于单次月度测量。"
+        ),
+        "hardware_stack": {
+            "sensors": ["4×HX711 load cell", "压力矩阵（可选，判断站立姿态）"],
+            "mcu": "ESP32 / STM32",
+            "connectivity": "BLE（与手机 app 同步）或 WiFi 直连",
+            "power": "3×AAA 电池 ≈ 12 个月",
+        },
+        "ai_models": [
+            {"name": "LSTM-AE 体重趋势异常", "purpose": "长期体重曲线拐点检测"},
+            {"name": "Prophet 长期趋势", "purpose": "季节性/基线分离"},
+            {"name": "KNN / 体重指纹", "purpose": "多只家庭个体区分"},
+        ],
+        "reference_github": [
+            {"repo": "sparkfun/HX711_Arduino_Library", "desc": "load cell 固件参考"},
+            {"repo": "facebook/prophet", "desc": "体重趋势拟合"},
+            {"repo": "home-assistant/core", "desc": "HA 集成范式"},
+        ],
     },
     "camera_vision": {
         "display": "视觉行为分析摄像头",
@@ -124,6 +207,29 @@ FORM_FACTOR_PROFILES: dict[str, dict[str, Any]] = {
         "tech_barrier": "光照变化、遮挡、多猫个体识别",
         "user_barrier": "隐私顾虑（摄像头持续录制）",
         "business_barrier": "AI 算法持续优化成本高",
+        "technical_approach": (
+            "家用 IP 摄像头捕获连续视频，边缘 NPU 或云端做目标检测 + 姿态估计 + 动作识别。"
+            "步态变化、跳跃高度下降、梳毛频率是骨关节炎/神经系统最早期指标。代表研究："
+            "Sweeney et al. (Anim Welfare, 2023) 用 DeepLabCut 姿态关键点成功识别早期 OA 猫。"
+        ),
+        "hardware_stack": {
+            "sensors": ["1080p RGB 摄像头", "红外夜视 LED", "NPU (Hailo-8 / Rockchip RK3588)"],
+            "mcu": "Ingenic T40 / Rockchip 系列（ISP+NPU 一体）",
+            "connectivity": "WiFi（视频回传或本地推理后只回传事件）",
+            "power": "USB-C 常插电",
+        },
+        "ai_models": [
+            {"name": "YOLOv8 / RT-DETR", "purpose": "猫检测 + 定位"},
+            {"name": "DeepLabCut / SLEAP", "purpose": "2D 关键点姿态估计"},
+            {"name": "X3D / SlowFast", "purpose": "动作 / 活动分类"},
+            {"name": "ReID Transformer", "purpose": "多猫个体跨帧追踪"},
+        ],
+        "reference_github": [
+            {"repo": "DeepLabCut/DeepLabCut", "desc": "动物姿态估计工业标准"},
+            {"repo": "ultralytics/ultralytics", "desc": "YOLOv8 训练与部署"},
+            {"repo": "facebookresearch/detectron2", "desc": "通用目标检测/分割"},
+            {"repo": "open-mmlab/mmaction2", "desc": "动作识别工具箱"},
+        ],
     },
     "smart_collar": {
         "display": "智能颈圈 / IMU",
@@ -145,6 +251,27 @@ FORM_FACTOR_PROFILES: dict[str, dict[str, Any]] = {
         "tech_barrier": "猫厌恶佩戴，脱落率高",
         "user_barrier": "需日常佩戴配合，充电频率敏感",
         "business_barrier": "猫掉脖圈率高导致退货",
+        "technical_approach": (
+            "6 轴 IMU（加速度 + 陀螺仪）连续采样活动量与姿态；基于活动模式识别步态异常。"
+            "代表研究：McGreevy et al. (Sensors, 2023) 用颈圈 IMU + CNN-LSTM 对猫 OA "
+            "分类 AUC 0.83。消费级例 Catlog、Tractive GPS Cat。"
+        ),
+        "hardware_stack": {
+            "sensors": ["6-axis IMU LSM6DSOX (25-200Hz 采样)", "气压计（可选，跳跃高度）", "温度探头（体表热环境）"],
+            "mcu": "Nordic nRF52840 / Dialog DA14xxx（低功耗 BLE）",
+            "connectivity": "BLE 5.0 / LoRa（远距离）",
+            "power": "可充电锂电 150mAh ≈ 7-14 天",
+        },
+        "ai_models": [
+            {"name": "CNN-LSTM 行为分类", "purpose": "走路/跑动/跳跃/梳毛分类"},
+            {"name": "XGBoost 步态特征回归", "purpose": "步态对称性量化"},
+            {"name": "TCN 时序建模", "purpose": "活动量日/周节律"},
+        ],
+        "reference_github": [
+            {"repo": "STMicroelectronics/STMems_Standard_C_drivers", "desc": "IMU 官方驱动"},
+            {"repo": "tensorflow/tflite-micro", "desc": "颈圈边缘推理框架"},
+            {"repo": "NordicPlayground/nRF-Connect-SDK", "desc": "BLE SoC 开发"},
+        ],
     },
     "cage_sensor": {
         "display": "笼舍环境传感器",
@@ -166,6 +293,27 @@ FORM_FACTOR_PROFILES: dict[str, dict[str, Any]] = {
         "tech_barrier": "多动物笼共存时个体归因难",
         "user_barrier": "无（被动采集）",
         "business_barrier": "低单价，需软件订阅补收入",
+        "technical_approach": (
+            "笼内温湿度 + PIR 活动传感 + I2S 麦克风声学监测的组合方案。"
+            "对兔胃肠停滞的早期预警价值最高（活动↓ + 食量↓ 双信号）。代表研究："
+            "Laske et al. (Lab Anim, 2023) 用环境传感器监测实验兔/豚鼠的 welfare 指标。"
+        ),
+        "hardware_stack": {
+            "sensors": ["SHT40 温湿度", "PIR 活动传感", "ICS-43434 I2S 数字麦克风"],
+            "mcu": "ESP32-S3 (含 I2S 和蓝牙)",
+            "connectivity": "WiFi / Zigbee（Hub 场景）",
+            "power": "USB-C 或 18650 电池 ≈ 3 个月",
+        },
+        "ai_models": [
+            {"name": "YAMNet 声学事件分类", "purpose": "咀嚼/呼吸/异常声检出"},
+            {"name": "LSTM 活动周期异常", "purpose": "日夜节律偏移识别"},
+            {"name": "DBSCAN 聚类", "purpose": "多动物活动事件归因"},
+        ],
+        "reference_github": [
+            {"repo": "esphome/esphome", "desc": "环境传感器 ESP 固件"},
+            {"repo": "tensorflow/models", "desc": "YAMNet 预训练声学分类"},
+            {"repo": "home-assistant/core", "desc": "HA 温湿度/PIR 集成"},
+        ],
     },
     "perch_scale": {
         "display": "栖架体重秤",
@@ -187,6 +335,27 @@ FORM_FACTOR_PROFILES: dict[str, dict[str, Any]] = {
         "tech_barrier": "多只鸟同时站立时归因；栖架设计兼容性",
         "user_barrier": "无（被动采集）",
         "business_barrier": "鸟类宠物市场规模相对小，渠道分散",
+        "technical_approach": (
+            "栖架内嵌 load cell，鸟站立时被动读取体重；结合昼夜节律滤波稳定基线。"
+            "鸟类代谢快，5% 体重下降即可能是严重疾病信号。代表研究：Bauck et al. "
+            "(JAMS, 2019) 综述了栖架秤在鹦鹉体重监测的临床价值。"
+        ),
+        "hardware_stack": {
+            "sensors": ["单/双 HX711 + 小型 load cell (±0.05g)"],
+            "mcu": "ESP32-C3 低功耗",
+            "connectivity": "WiFi / BLE",
+            "power": "USB-C 或 2×AA ≈ 6 个月",
+        },
+        "ai_models": [
+            {"name": "Prophet / 滑窗均值", "purpose": "体重基线与趋势"},
+            {"name": "K-means 多鸟归因", "purpose": "重量聚类区分个体"},
+            {"name": "Z-score 异常点", "purpose": "5% 体重下降告警"},
+        ],
+        "reference_github": [
+            {"repo": "sparkfun/HX711_Arduino_Library", "desc": "load cell 基础固件"},
+            {"repo": "facebook/prophet", "desc": "体重趋势建模"},
+            {"repo": "esphome/esphome", "desc": "栖架设备集成"},
+        ],
     },
 }
 
