@@ -1239,8 +1239,12 @@ function clearHistory() {
 function renderHistory() {
   const h = JSON.parse(localStorage.getItem('phr_history') || '[]');
   const container = document.getElementById('history-list');
+  container.innerHTML = '';
   if (!h.length) {
-    container.innerHTML = '<div class="text-xs text-gray-400 px-2 py-2">暂无历史</div>';
+    const empty = document.createElement('div');
+    empty.className = 'text-xs text-gray-400 px-2 py-2';
+    empty.textContent = '暂无历史';
+    container.appendChild(empty);
     return;
   }
   const now = Date.now();
@@ -1251,12 +1255,27 @@ function renderHistory() {
     if (d < 86400) return `${Math.floor(d/3600)}小时前`;
     return `${Math.floor(d/86400)}天前`;
   };
-  container.innerHTML = h.map(item => `
-    <div class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-gray-50 cursor-pointer group" onclick="fillExample('${item.sp}','${item.query}')">
-      <span>${SPECIES_LABELS[item.sp]||'🐾'}</span>
-      <span class="text-sm text-gray-700 flex-1 truncate">${item.query}</span>
-      <span class="text-xs text-gray-400 flex-shrink-0">${fmt(item.time)}</span>
-    </div>`).join('');
+  h.forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-gray-50 cursor-pointer group';
+    row.addEventListener('click', () => fillExample(item.sp, item.query));
+
+    const icon = document.createElement('span');
+    icon.textContent = SPECIES_LABELS[item.sp] || '🐾';
+
+    const label = document.createElement('span');
+    label.className = 'text-sm text-gray-700 flex-1 truncate';
+    label.textContent = item.query;  // textContent escapes HTML
+
+    const time = document.createElement('span');
+    time.className = 'text-xs text-gray-400 flex-shrink-0';
+    time.textContent = fmt(item.time);
+
+    row.appendChild(icon);
+    row.appendChild(label);
+    row.appendChild(time);
+    container.appendChild(row);
+  });
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
