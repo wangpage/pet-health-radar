@@ -503,6 +503,26 @@ def generate_directions(
     diseases = _load_disease_priors(q.species)
     directions: list[dict[str, Any]] = []
 
+    # 判断是否为"广撒网"查询：condition 为空或仅识别到物种词 → 返回所有高患病率疾病
+    no_primary = not (q.condition.primary and q.condition.primary.lower() != "none")
+    only_species_mesh = all(
+        _normalize(m) in {"cats", "dogs", "rabbits", "birds", "rodentia", "guinea pigs", "reptiles"}
+        for m in q.condition.mesh_terms
+    ) if q.condition.mesh_terms else True
+    broad_query = no_primary and only_species_mesh
+    # 广查询兜底：给所有物种疾病一个基础相关性，按 senior_prevalence 排序
+    broad_base = {}
+    if broad_query:
+        for d in diseases:
+            prev = d.get("senior_prevalence") or 0
+            # 高发病率的疾病优先（>=30% 基础分 0.5，>=10% 0.3，其他 0.15）
+            if prev >= 0.3:
+                broad_base[d.get("name")] = 0.5
+            elif prev >= 0.1:
+                broad_base[d.get("name")] = 0.3
+            else:
+                broad_base[d.get("name")] = 0.15
+
     top_papers = papers[:3]
     approaches = [
         {
@@ -524,6 +544,9 @@ def generate_directions(
 
     for disease in diseases:
         relevance = _disease_relevance(disease, q)
+        # 广查询模式下用 broad_base 兜底
+        if broad_query:
+            relevance = max(relevance, broad_base.get(disease.get("name"), 0.15))
         if relevance < 0.05:
             continue
 
