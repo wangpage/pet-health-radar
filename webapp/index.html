@@ -1007,9 +1007,9 @@ function renderZone5(data, sp) {
   document.getElementById('zone5-content').innerHTML = `
     <div class="flex items-center justify-between mb-5">
       <div class="tab-bar">
-        <div class="tab active" onclick="switchView('funnel',this,${JSON.stringify(data).split('"').join("'")})">漏斗简报</div>
-        <div class="tab" onclick="switchView('brief',this,${JSON.stringify(data).split('"').join("'")})">摘要</div>
-        <div class="tab" onclick="switchView('table',this,${JSON.stringify(data).split('"').join("'")})">比较表</div>
+        <div class="tab active" onclick="switchView('funnel',this)">漏斗简报</div>
+        <div class="tab" onclick="switchView('brief',this)">摘要</div>
+        <div class="tab" onclick="switchView('table',this)">比较表</div>
       </div>
       <span class="text-sm text-gray-400">${data.directions.length + data.others.length} 个候选 → Top ${data.directions.length} 推荐</span>
     </div>
@@ -1018,7 +1018,7 @@ function renderZone5(data, sp) {
   renderFunnel(data);
 }
 
-function switchView(view, btn, dataStr) {
+function switchView(view, btn) {
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   btn.classList.add('active');
   const data = window.__z5data;
